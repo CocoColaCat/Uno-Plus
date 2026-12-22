@@ -1,0 +1,3730 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNO PLUS</title>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<style>
+  :root {
+    --red: #e74c3c;
+    --orange: #ff7f00;
+    --yellow: #f1c40f;
+    --green: #27ae60;
+    --blue: #2980b9;
+    --purple: #8e44ad;
+    --wild: #2c3e50;
+    --bg-dark: #0f2027;
+    --bg-mid: #203a43;
+    --bg-light: #2c5364;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    background: radial-gradient(circle at center, var(--bg-light), var(--bg-mid), var(--bg-dark));
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* ==================== 全螢幕選單共用 ==================== */
+  .full-screen-menu {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: radial-gradient(circle at center, #2c5364 0%, #1b313a 55%, #0c171c 100%);
+    z-index: 500;
+    text-align: center;
+    animation: fadeIn 0.3s ease-out;
+    overflow-y: auto;
+  }
+
+  .full-screen-menu.hidden {
+    display: none;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* 主畫面 */
+  .menu-cards-showcase {
+    position: relative;
+    width: 280px;
+    height: 145px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .menu-mini-card {
+    position: absolute;
+    width: 68px;
+    height: 102px;
+    border-radius: 12px;
+    border: 3.5px solid #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: #fff;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    transition: transform 0.3s ease;
+  }
+
+  .menu-mini-card.c1 { background: var(--red); transform: translateX(-82px) rotate(-26deg) translateY(16px); }
+  .menu-mini-card.c2 { background: var(--orange); transform: translateX(-48px) rotate(-14deg) translateY(6px); }
+  .menu-mini-card.c3 { background: var(--yellow); color: #222; transform: translateX(-16px) rotate(-4deg) translateY(0); }
+  .menu-mini-card.c4 { background: var(--green); transform: translateX(16px) rotate(4deg) translateY(0); }
+  .menu-mini-card.c5 { background: var(--blue); transform: translateX(48px) rotate(14deg) translateY(6px); }
+  .menu-mini-card.c6 { background: var(--purple); transform: translateX(82px) rotate(26deg) translateY(16px); }
+
+  .menu-cards-showcase:hover .c1 { transform: translateX(-96px) rotate(-30deg) translateY(12px); }
+  .menu-cards-showcase:hover .c6 { transform: translateX(96px) rotate(30deg) translateY(12px); }
+
+  .menu-title {
+    font-size: 3.3rem;
+    font-weight: 900;
+    margin: 0;
+    letter-spacing: 4px;
+    background: linear-gradient(90deg, #ff6b6b, #ff9f43, #feca57, #1dd1a1, #54a0ff, #be2edd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
+  }
+
+  .menu-subtitle {
+    margin: 8px 0 26px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 1.02rem;
+    letter-spacing: 1px;
+  }
+
+  .menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 330px;
+  }
+
+  .btn-hero {
+    padding: 15px 24px;
+    font-size: 1.15rem;
+    border-radius: 30px;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform 0.18s, filter 0.18s;
+  }
+
+  .btn-hero.single {
+    background: linear-gradient(135deg, #f39c12, #e74c3c);
+    box-shadow: 0 8px 22px rgba(231, 76, 60, 0.42);
+  }
+
+  .btn-hero.online {
+    background: linear-gradient(135deg, #2980b9, #8e44ad);
+    box-shadow: 0 8px 22px rgba(142, 68, 173, 0.42);
+  }
+
+  .btn-hero:hover { transform: translateY(-3px) scale(1.02); filter: brightness(1.1); }
+  .btn-hero:active { transform: scale(0.97); }
+
+  .menu-sub-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .menu-sub-btns .btn {
+    flex: 1;
+    padding: 10px 12px;
+  }
+
+  /* 面板卡片容器 */
+  .panel-card {
+    background: rgba(18, 28, 34, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 22px;
+    padding: 24px 22px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(10px);
+    text-align: left;
+  }
+
+  .panel-card.wide {
+    max-width: 760px;
+  }
+
+  .panel-header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .panel-header h2 {
+    margin: 0 0 4px;
+    font-size: 1.55rem;
+  }
+
+  .panel-header p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: rgba(255, 255, 255, 0.68);
+  }
+
+  .section-label {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #f1c40f;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  /* 模式選擇按鈕 */
+  .mode-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .mode-btn {
+    padding: 14px 18px;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.16);
+    color: #fff;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.18s, filter 0.18s, box-shadow 0.18s, border-color 0.18s;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    opacity: 0.78;
+  }
+
+  .mode-btn:hover { opacity: 0.96; transform: translateY(-2px); }
+  .mode-btn.selected { opacity: 1; border-color: #f1c40f; transform: scale(1.015); }
+
+  .mode-btn.classic { background: linear-gradient(135deg, #2980b9, #27ae60); }
+  .mode-btn.classic.selected { box-shadow: 0 0 18px rgba(46, 204, 113, 0.45); }
+
+  .mode-btn.plus { background: linear-gradient(135deg, #e74c3c, #ff7f00, #8e44ad); }
+  .mode-btn.plus.selected { box-shadow: 0 0 20px rgba(241, 196, 15, 0.5); }
+
+  .mode-btn-title {
+    font-size: 1.1rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mode-badge {
+    font-size: 0.72rem;
+    padding: 2px 9px;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+
+  .mode-btn-desc {
+    font-size: 0.82rem;
+    color: rgba(255,255,255,0.92);
+  }
+
+  /* 頭像與暱稱設定 */
+  .saved-profile-box {
+    background: linear-gradient(135deg, rgba(46, 204, 113, 0.18), rgba(52, 152, 219, 0.18));
+    border: 1.5px solid #2ecc71;
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .saved-profile-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    border: 2px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .avatar-item {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.07);
+    font-size: 1.4rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+  }
+
+  .avatar-item:hover {
+    transform: scale(1.1);
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .avatar-item.selected {
+    border-color: #f1c40f;
+    background: rgba(241, 196, 15, 0.25);
+    transform: scale(1.08);
+    box-shadow: 0 0 12px rgba(241, 196, 15, 0.4);
+  }
+
+  .text-input {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .text-input:focus {
+    border-color: #f1c40f;
+  }
+
+  /* 連線大廳 */
+  .lobby-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .conn-status {
+    font-size: 0.82rem;
+    padding: 4px 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .lobby-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 18px;
+  }
+
+  .lobby-box {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lobby-box h3 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+    color: #f1c40f;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0, 0, 0, 0.28);
+    padding: 10px 12px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .toggle-row input {
+    width: 18px;
+    height: 18px;
+    accent-color: #f1c40f;
+    cursor: pointer;
+  }
+
+  .id-join-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .public-rooms-list {
+    flex: 1;
+    min-height: 185px;
+    max-height: 240px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+
+  .room-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .room-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .room-host-name {
+    font-weight: bold;
+    font-size: 0.94rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .room-meta {
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.68);
+  }
+
+  .empty-rooms {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.88rem;
+    margin: auto 0;
+    padding: 24px 8px;
+  }
+
+  .lobby-error {
+    color: #ff6b6b;
+    font-size: 0.84rem;
+    min-height: 20px;
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* 等待室 */
+  .room-id-box {
+    background: rgba(0, 0, 0, 0.4);
+    border: 2px dashed #f1c40f;
+    border-radius: 16px;
+    padding: 16px;
+    margin: 16px 0;
+    text-align: center;
+  }
+
+  .room-id-code {
+    font-size: 2.3rem;
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: #f1c40f;
+    margin: 4px 0 10px;
+  }
+
+  .waiting-spinner {
+    width: 36px;
+    height: 36px;
+    border: 4px solid rgba(255, 255, 255, 0.2);
+    border-top-color: #f1c40f;
+    border-radius: 50%;
+    margin: 10px auto 12px;
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ==================== 遊戲頁面容器 (1v1) ==================== */
+  #gameContainer {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  #gameContainer.hidden {
+    display: none;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    flex-wrap: wrap;
+    gap: 8px;
+    z-index: 20;
+  }
+
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo {
+    font-size: 1.45rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(45deg, #e74c3c, #ff7f00, #f1c40f, #2ecc71, #3498db, #9b59b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .mode-pill {
+    font-size: 0.78rem;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+
+  .mode-pill.plus-tag {
+    background: linear-gradient(135deg, rgba(231,76,60,0.6), rgba(142,68,173,0.6));
+    border-color: #f1c40f;
+    color: #fff;
+  }
+
+  .header-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.88rem;
+    transition: transform 0.15s, filter 0.15s, opacity 0.15s;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.15); }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #e67e22, #d35400);
+    border: none;
+  }
+
+  .btn-green {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    border: none;
+  }
+
+  /* 遊戲主桌面 (1v1) */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px 16px 20px;
+    max-width: 1100px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 12px;
+    position: relative;
+  }
+
+  main.shake {
+    animation: tableShake 0.32s cubic-bezier(.36,.07,.19,.97) both;
+  }
+
+  @keyframes tableShake {
+    10%, 90% { transform: translate3d(-2px, 1px, 0); }
+    20%, 80% { transform: translate3d(4px, -2px, 0); }
+    30%, 50%, 70% { transform: translate3d(-6px, 2px, 0); }
+    40%, 60% { transform: translate3d(6px, -1px, 0); }
+  }
+
+  .bot-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .player-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px;
+    border-radius: 30px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 2px solid transparent;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+  }
+
+  .player-badge.active-turn {
+    border-color: #f1c40f;
+    box-shadow: 0 0 15px rgba(241, 196, 15, 0.45);
+    background: rgba(241, 196, 15, 0.16);
+  }
+
+  .count-pill {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-weight: bold;
+  }
+
+  .bot-hand {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 84px;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 4px 0;
+  }
+
+  .bot-hand .card-back {
+    width: 54px;
+    height: 80px;
+    margin-left: -24px;
+    border-radius: 8px;
+    border: 2px solid #fff;
+    box-shadow: -2px 2px 6px rgba(0,0,0,0.4);
+    transition: opacity 0.15s, transform 0.2s;
+  }
+
+  .bot-hand .card-back:first-child { margin-left: 0; }
+
+  .bot-hand .card-back::after {
+    font-size: 0.68rem;
+    padding: 2px 6px;
+  }
+
+  .table-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 6px 0;
+    position: relative;
+  }
+
+  .status-banner {
+    background: rgba(0, 0, 0, 0.52);
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 0.95rem;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.12);
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 92%;
+  }
+
+  .piles-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    position: relative;
+  }
+
+  .pile-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+  }
+
+  .pile-label {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .discard-placeholder {
+    width: 82px;
+    height: 122px;
+    border-radius: 12px;
+    border: 2px dashed rgba(255, 255, 255, 0.25);
+    background: rgba(0, 0, 0, 0.18);
+  }
+
+  .color-indicator {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+  }
+
+  .color-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 0 12px rgba(0,0,0,0.5);
+    transition: background-color 0.3s, transform 0.3s;
+    position: relative;
+  }
+
+  .color-dot.ripple::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 3px solid currentColor;
+    animation: colorRipple 0.6s ease-out forwards;
+  }
+
+  @keyframes colorRipple {
+    0% { transform: scale(0.8); opacity: 0.95; }
+    100% { transform: scale(2.3); opacity: 0; }
+  }
+
+  /* 卡牌樣式 */
+  .card {
+    width: 82px;
+    height: 122px;
+    border-radius: 12px;
+    border: 4px solid #fff;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    transition: transform 0.2s, box-shadow 0.2s, filter 0.2s, opacity 0.15s;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .card.red { background: var(--red); }
+  .card.orange { background: var(--orange); }
+  .card.yellow { background: var(--yellow); color: #222; }
+  .card.green { background: var(--green); }
+  .card.blue { background: var(--blue); }
+  .card.purple { background: var(--purple); }
+  .card.wild { background: var(--wild); }
+
+  .card.land-pop {
+    animation: cardLand 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  @keyframes cardLand {
+    0% { transform: scale(1.16); }
+    60% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+
+  .card.mystery-spin {
+    animation: mysterySpin 0.58s ease-in-out;
+  }
+
+  @keyframes mysterySpin {
+    0% { transform: scale(1) rotateY(0deg); filter: brightness(1); }
+    50% { transform: scale(1.18) rotateY(360deg); filter: brightness(1.45); box-shadow: 0 0 28px #f1c40f; }
+    100% { transform: scale(1) rotateY(720deg); filter: brightness(1); }
+  }
+
+  .card-oval {
+    width: 66px;
+    height: 88px;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 50%;
+    transform: rotate(22deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 0 6px rgba(0,0,0,0.15);
+  }
+
+  .card.wild .card-oval {
+    background: conic-gradient(var(--red) 0deg 90deg, var(--blue) 90deg 180deg, var(--yellow) 180deg 270deg, var(--green) 270deg 360deg);
+    border: 3px solid #fff;
+  }
+
+  body.plus-mode .card.wild .card-oval {
+    background: conic-gradient(
+      var(--red) 0deg 60deg,
+      var(--orange) 60deg 120deg,
+      var(--yellow) 120deg 180deg,
+      var(--green) 180deg 240deg,
+      var(--blue) 240deg 300deg,
+      var(--purple) 300deg 360deg
+    );
+  }
+
+  .card-center-text {
+    transform: rotate(-22deg);
+    font-size: 2rem;
+    font-weight: 900;
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.15);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-center-text.compact { font-size: 1.55rem; }
+
+  .card.red .card-center-text { color: var(--red); }
+  .card.orange .card-center-text { color: #e06800; }
+  .card.yellow .card-center-text { color: #d4ac0d; }
+  .card.green .card-center-text { color: var(--green); }
+  .card.blue .card-center-text { color: var(--blue); }
+  .card.purple .card-center-text { color: var(--purple); }
+  .card.wild .card-center-text {
+    color: #fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.8);
+    font-size: 1.85rem;
+  }
+  .card.wild .card-center-text.compact { font-size: 1.48rem; }
+
+  .trash-center-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    gap: 1px;
+  }
+
+  .trash-svg { width: 24px; height: 24px; fill: currentColor; }
+  .trash-num { font-size: 1.05rem; font-weight: 900; }
+  .trash-corner-wrap { display: inline-flex; align-items: center; gap: 1px; }
+  .trash-svg-sm { width: 11px; height: 11px; fill: currentColor; }
+
+  .card-corner {
+    position: absolute;
+    font-size: 0.85rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  }
+
+  .card.yellow .card-corner { color: #222; text-shadow: none; }
+  .card-corner.top-left { top: 6px; left: 6px; }
+  .card-corner.bottom-right { bottom: 6px; right: 6px; transform: rotate(180deg); }
+
+  .card-back {
+    width: 82px;
+    height: 122px;
+    border-radius: 12px;
+    border: 4px solid #fff;
+    background: linear-gradient(135deg, #1c1c1c, #383838);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    position: relative;
+  }
+
+  .card-back::after {
+    content: "UNO";
+    background: var(--red);
+    color: var(--yellow);
+    font-weight: 900;
+    font-size: 1rem;
+    padding: 4px 10px;
+    border-radius: 50%;
+    transform: rotate(-20deg);
+    border: 2px solid #fff;
+    letter-spacing: 1px;
+  }
+
+  .draw-pile.clickable {
+    cursor: pointer;
+    animation: pulseGlow 1.5s infinite;
+  }
+
+  .draw-pile.clickable:hover { transform: translateY(-4px); }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 8px rgba(255,255,255,0.4); }
+    50% { box-shadow: 0 0 22px rgba(241, 196, 15, 0.9); }
+  }
+
+  .player-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .player-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn-uno {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    font-size: 1rem;
+    padding: 8px 20px;
+    border: 2px solid #f1c40f;
+    box-shadow: 0 0 12px rgba(231, 76, 60, 0.6);
+  }
+
+  .btn-uno.urgent { animation: unoShake 0.4s infinite; }
+
+  @keyframes unoShake {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25% { transform: scale(1.08) rotate(-3deg); }
+    75% { transform: scale(1.08) rotate(3deg); }
+  }
+
+  .btn-pass { background: linear-gradient(135deg, #7f8c8d, #34495e); }
+
+  .player-hand {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 9px;
+    padding: 10px 4px;
+    width: 100%;
+    min-height: 142px;
+  }
+
+  .player-hand .card.playable {
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.55);
+  }
+
+  .player-hand .card.playable:hover {
+    transform: translateY(-14px) scale(1.05);
+    z-index: 10;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6);
+  }
+
+  .player-hand .card.unplayable {
+    filter: brightness(0.55) saturate(0.7);
+    cursor: not-allowed;
+  }
+
+  .player-hand .card.unplayable:hover { transform: translateY(-4px); }
+
+  .card-enter { animation: cardEnterPop 0.25s ease-out; }
+
+  @keyframes cardEnterPop {
+    0% { transform: scale(0.75); opacity: 0.4; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Tooltip */
+  #cardTooltip {
+    position: fixed;
+    z-index: 960;
+    pointer-events: none;
+    background: rgba(20, 27, 34, 0.96);
+    border: 1.5px solid #f1c40f;
+    border-radius: 12px;
+    padding: 9px 14px;
+    max-width: 265px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  #cardTooltip.show { opacity: 1; transform: translateY(0); }
+  .tooltip-title { font-weight: 900; font-size: 0.92rem; color: #f1c40f; margin-bottom: 3px; }
+  .tooltip-desc { font-size: 0.82rem; color: #e2e8f0; line-height: 1.45; }
+
+  /* 飛行特效圖層 */
+  #fxLayer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 900;
+    overflow: hidden;
+    perspective: 900px;
+  }
+
+  .fx-card-wrapper {
+    position: fixed;
+    margin: 0;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .fx-face {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    margin: 0 !important;
+  }
+
+  .fx-face.fx-back { transform: rotateY(180deg); }
+
+  .callout-text {
+    position: fixed;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    font-size: 2.3rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.85), 0 0 24px rgba(241, 196, 15, 0.8);
+    pointer-events: none;
+    z-index: 950;
+    white-space: nowrap;
+    animation: calloutPop 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes calloutPop {
+    0% { transform: translate(-50%, -30%) scale(0.4); opacity: 0; }
+    25% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+    75% { transform: translate(-50%, -56%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -75%) scale(0.95); opacity: 0; }
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal {
+    position: relative;
+    background: #1e272e;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 18px;
+    padding: 24px;
+    max-width: 470px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+    animation: popIn 0.25s ease-out;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .modal-close-x {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, transform 0.15s;
+  }
+
+  .modal-close-x:hover { background: rgba(231, 76, 60, 0.75); transform: scale(1.08); }
+  .modal h2 { margin-top: 0; margin-bottom: 14px; }
+
+  .color-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .color-choice {
+    height: 62px;
+    border-radius: 14px;
+    border: 3px solid #fff;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1.05rem;
+    color: #fff;
+    transition: transform 0.15s;
+  }
+
+  .color-choice:hover { transform: scale(1.05); }
+  .color-choice.red { background: var(--red); }
+  .color-choice.orange { background: var(--orange); }
+  .color-choice.yellow { background: var(--yellow); color: #222; }
+  .color-choice.green { background: var(--green); }
+  .color-choice.blue { background: var(--blue); }
+  .color-choice.purple { background: var(--purple); }
+
+  .btn-cancel-modal {
+    margin-top: 16px;
+    width: 100%;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .manual-body {
+    text-align: left;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: #dcdde1;
+  }
+
+  .manual-section {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 11px 14px;
+    margin-bottom: 11px;
+  }
+
+  .manual-title {
+    font-size: 0.92rem;
+    font-weight: 900;
+    color: #f1c40f;
+    margin: 0 0 6px 0;
+  }
+
+  .manual-list { margin: 0; padding-left: 18px; }
+  .manual-list li { margin-bottom: 5px; }
+  .manual-list li:last-child { margin-bottom: 0; }
+
+  /* 響應式調整 */
+  @media (max-width: 720px) {
+    .lobby-grid { grid-template-columns: 1fr; }
+    .avatar-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  @media (max-width: 600px) {
+    .menu-title { font-size: 2.5rem; }
+    .card, .card-back, .discard-placeholder {
+      width: 66px;
+      height: 100px;
+      border-width: 3px;
+    }
+    .card-oval { width: 52px; height: 70px; }
+    .card-center-text { font-size: 1.5rem; }
+    .card-center-text.compact { font-size: 1.2rem; }
+    .card.wild .card-center-text { font-size: 1.45rem; }
+    .card.wild .card-center-text.compact { font-size: 1.12rem; }
+    .trash-svg { width: 18px; height: 18px; }
+    .trash-num { font-size: 0.85rem; }
+    .trash-svg-sm { width: 9px; height: 9px; }
+    .card-corner { font-size: 0.72rem; }
+    .piles-wrapper { gap: 18px; }
+    .player-hand { gap: 7px; min-height: 118px; }
+    .callout-text { font-size: 1.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. 主要畫面 ==================== -->
+<section id="mainMenu" class="full-screen-menu">
+  <div class="menu-cards-showcase">
+    <div class="menu-mini-card c1">↑2</div>
+    <div class="menu-mini-card c2">-2</div>
+    <div class="menu-mini-card c3">
+      <svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:currentColor;"><path d="M9 3h6v2H9V3zM4 6h16v2H4V6zm2 3h12l-1 12H7L6 9z"/></svg>
+      <span style="font-size:0.9rem;line-height:1;">-2</span>
+    </div>
+    <div class="menu-mini-card c4">?</div>
+    <div class="menu-mini-card c5">⇄</div>
+    <div class="menu-mini-card c6">↑4</div>
+  </div>
+  <h1 class="menu-title">UNO PLUS</h1>
+  <p class="menu-subtitle">經典與進階交鋒的卡牌對決</p>
+  <div class="menu-actions">
+    <button class="btn-hero single" onclick="openSingleSetup()">🤖 單人對決</button>
+    <button class="btn-hero online" onclick="openMultiplayerEntry()">🌐 多人連線</button>
+    <div class="menu-sub-btns">
+      <button class="btn" onclick="playSound('click'); openModal('rulesModal')">📖 遊戲說明</button>
+      <button id="menuSoundBtn" class="btn" onclick="toggleSound()">🔊 音效：開</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2. 單人模式選擇畫面 ==================== -->
+<section id="singleSetupMenu" class="full-screen-menu hidden">
+  <div class="panel-card">
+    <div class="panel-header">
+      <h2>單人對決</h2>
+      <p>選擇你要挑戰的機器人模式</p>
+    </div>
+    <span class="section-label">選擇遊戲模式</span>
+    <div class="mode-selector">
+      <button id="singleModeClassic" class="mode-btn classic selected" onclick="selectSingleMode('classic')">
+        <span class="mode-btn-title">經典模式 <span class="mode-badge">起始 7 張</span></span>
+        <span class="mode-btn-desc">標準 4 色對戰，體驗最純粹的經典玩法。</span>
+      </button>
+      <button id="singleModePlus" class="mode-btn plus" onclick="selectSingleMode('plus')">
+        <span class="mode-btn-title">PLUS 模式 <span class="mode-badge">起始 14 張</span></span>
+        <span class="mode-btn-desc">六色大亂鬥！擁有更多特殊牌，節奏更刺激。</span>
+      </button>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn" onclick="showScreen('mainMenu')" style="flex:1; padding:12px;">← 返回</button>
+      <button class="btn btn-primary" onclick="startSingleMatch()" style="flex:1.8; padding:12px; font-size:1.02rem;">開始對決 ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. 多人連線：頭像與暱稱設定 ==================== -->
+<section id="profileMenu" class="full-screen-menu hidden">
+  <div class="panel-card">
+    <div class="panel-header">
+      <h2>多人連線設定</h2>
+      <p>設定你的對戰頭像與暱稱</p>
+    </div>
+
+    <!-- 若本機有上次儲存的紀錄時顯示 -->
+    <div id="savedProfileBox" class="saved-profile-box" style="display:none;">
+      <div class="saved-profile-info">
+        <div id="savedAvatarPreview" class="avatar-circle">😎</div>
+        <div>
+          <div style="font-size:0.75rem; color:#a3e4d7; font-weight:bold;">找到上次的設定</div>
+          <div id="savedNamePreview" style="font-weight:900; font-size:1.05rem;">玩家</div>
+        </div>
+      </div>
+      <button class="btn btn-green" onclick="useSavedProfile()">✨ 使用上次的頭像和暱稱</button>
+    </div>
+
+    <span class="section-label">選擇頭像</span>
+    <div id="avatarGrid" class="avatar-grid"></div>
+
+    <span class="section-label">輸入暱稱</span>
+    <input id="nicknameInput" class="text-input" type="text" maxlength="14" placeholder="請輸入暱稱（最多 14 字）" style="margin-bottom:18px;">
+
+    <div style="display:flex; gap:10px;">
+      <button class="btn" onclick="showScreen('mainMenu')" style="flex:1; padding:12px;">← 返回</button>
+      <button class="btn btn-primary" onclick="saveProfileAndEnterLobby()" style="flex:1.8; padding:12px; font-size:1rem;">進入大廳 ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4. 多人連線：大廳 (創建 / 加入房間) ==================== -->
+<section id="lobbyMenu" class="full-screen-menu hidden">
+  <div class="panel-card wide">
+    <div class="lobby-topbar">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div id="lobbyMyAvatar" class="avatar-circle">😎</div>
+        <div>
+          <div id="lobbyMyName" style="font-weight:900; font-size:1.05rem;">玩家</div>
+          <button class="btn" onclick="showScreen('profileMenu')" style="padding:3px 10px; font-size:0.74rem; margin-top:3px;">更換頭像/暱稱</button>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="connStatusBadge" class="conn-status">🟡 連線中...</span>
+        <button class="btn" onclick="leaveLobbyToMenu()">🏠 主畫面</button>
+      </div>
+    </div>
+
+    <div class="lobby-grid">
+      <!-- 創建房間 -->
+      <div class="lobby-box">
+        <h3>➕ 創建房間</h3>
+        <div class="mode-selector" style="margin-bottom:12px;">
+          <button id="createModeClassic" class="mode-btn classic selected" onclick="selectCreateRoomMode('classic')" style="padding:11px 14px;">
+            <span class="mode-btn-title" style="font-size:1rem;">經典模式 <span class="mode-badge">7 張</span></span>
+            <span class="mode-btn-desc" style="font-size:0.78rem;">標準 4 色對戰</span>
+          </button>
+          <button id="createModePlus" class="mode-btn plus" onclick="selectCreateRoomMode('plus')" style="padding:11px 14px;">
+            <span class="mode-btn-title" style="font-size:1rem;">PLUS 模式 <span class="mode-badge">14 張</span></span>
+            <span class="mode-btn-desc" style="font-size:0.78rem;">六色大亂鬥！擁有更多特殊牌</span>
+          </button>
+        </div>
+
+        <label class="toggle-row">
+          <span>🔒 需要房間 ID 才能加入（私人房）</span>
+          <input id="privateRoomCheckbox" type="checkbox">
+        </label>
+
+        <button id="createRoomBtn" class="btn btn-primary" onclick="handleCreateRoom()" style="width:100%; padding:12px; font-size:1rem; margin-top:auto;" disabled>開啟房間</button>
+      </div>
+
+      <!-- 加入房間 -->
+      <div class="lobby-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0;">🚪 加入房間</h3>
+          <button class="btn" onclick="refreshPublicRooms()" style="padding:4px 10px; font-size:0.78rem;">🔄 重新整理</button>
+        </div>
+
+        <div class="id-join-row">
+          <input id="joinRoomIdInput" class="text-input" type="text" maxlength="6" placeholder="輸入 6 位數房間 ID" style="padding:9px 12px;">
+          <button id="joinByIdBtn" class="btn btn-green" onclick="handleJoinById()" style="white-space:nowrap; padding:0 16px;" disabled>加入</button>
+        </div>
+
+        <span class="section-label" style="font-size:0.8rem; margin-bottom:6px;">目前公開房間列表</span>
+        <div id="publicRoomsList" class="public-rooms-list">
+          <div class="empty-rooms">正在取得房間列表...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="lobbyError" class="lobby-error"></div>
+  </div>
+</section>
+
+<!-- ==================== 5. 多人連線：等待室 ==================== -->
+<section id="waitingRoom" class="full-screen-menu hidden">
+  <div class="panel-card" style="text-align:center;">
+    <div class="waiting-spinner"></div>
+    <h2 style="margin:0 0 6px;">等待對手加入中...</h2>
+    <p id="waitingModeDesc" style="margin:0; color:#dcdde1; font-size:0.9rem;">經典模式</p>
+
+    <div class="room-id-box">
+      <div style="font-size:0.82rem; color:rgba(255,255,255,0.75);">你的房間 ID</div>
+      <div id="waitingRoomIdText" class="room-id-code">000000</div>
+      <button class="btn" onclick="copyRoomId()" style="font-size:0.82rem; padding:6px 14px;">📋 複製房號</button>
+    </div>
+
+    <p id="waitingVisibilityNote" style="font-size:0.84rem; color:rgba(255,255,255,0.7); margin-bottom:18px;">
+      只要有人加入房間，對決將立即開始！
+    </p>
+    <button class="btn" onclick="handleCancelWaitingRoom()" style="width:100%; padding:11px; background:rgba(231,76,60,0.28); border-color:rgba(231,76,60,0.5);">取消並離開房間</button>
+  </div>
+</section>
+
+<!-- ==================== 6. 遊戲主體容器 (1v1) ==================== -->
+<div id="gameContainer" class="hidden">
+  <header>
+    <div class="logo-wrap">
+      <div class="logo">UNO PLUS</div>
+      <span id="modeBadge" class="mode-pill">經典模式</span>
+    </div>
+    <div class="header-btns">
+      <button class="btn" onclick="handleLeaveGameToMenu()">🏠 主畫面</button>
+      <button id="soundBtn" class="btn" onclick="toggleSound()">🔊 音效：開</button>
+      <button class="btn" onclick="playSound('click'); openModal('rulesModal')">遊戲說明</button>
+      <button id="restartBtn" class="btn btn-primary" onclick="initSingleGame(true)">重新開始</button>
+    </div>
+  </header>
+
+  <main id="gameTable">
+    <!-- 對手手牌區 (機器人或連線對手) -->
+    <section class="bot-area">
+      <div id="botBadge" class="player-badge">
+        <span id="opponentLabel">🤖 機器人對手</span>
+        <span id="botCount" class="count-pill">0 張</span>
+      </div>
+      <div id="botHand" class="bot-hand"></div>
+    </section>
+
+    <!-- 中央桌面 -->
+    <section class="table-center">
+      <div id="statusBanner" class="status-banner">發牌中...</div>
+      <div class="piles-wrapper">
+        <div class="pile-box">
+          <div id="drawPile" class="card-back draw-pile" onclick="handlePlayerDraw()"></div>
+          <span id="deckCountLabel" class="pile-label">抽牌堆 (0)</span>
+        </div>
+
+        <div class="color-indicator">
+          <div id="colorDot" class="color-dot"></div>
+          <span id="colorNameLabel" class="pile-label">目前顏色</span>
+        </div>
+
+        <div class="pile-box">
+          <div id="discardPile"></div>
+          <span class="pile-label">棄牌堆</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 玩家控制與手牌區 -->
+    <section class="player-area">
+      <div class="player-controls">
+        <div id="playerBadge" class="player-badge">
+          <span id="playerLabel">🧑 你的回合</span>
+          <span id="playerCount" class="count-pill">0 張</span>
+        </div>
+        <button id="unoBtn" class="btn btn-uno" onclick="handleSayUno()" disabled>喊 UNO!</button>
+        <button id="passBtn" class="btn btn-pass" onclick="handlePlayerPass()" style="display:none;">跳過出牌</button>
+      </div>
+      <div id="playerHand" class="player-hand"></div>
+    </section>
+  </main>
+</div>
+
+<!-- 特殊牌浮動提示框 -->
+<div id="cardTooltip">
+  <div id="tooltipTitle" class="tooltip-title"></div>
+  <div id="tooltipDesc" class="tooltip-desc"></div>
+</div>
+
+<!-- 飛行特效圖層 -->
+<div id="fxLayer"></div>
+
+<!-- 選色視窗 -->
+<div id="colorModal" class="modal-overlay" onclick="if(event.target===this && !isForcedColorPick) cancelWildColor()">
+  <div class="modal">
+    <button id="colorModalCloseX" class="modal-close-x" onclick="cancelWildColor()" title="取消">✕</button>
+    <h2>選擇下一個顏色</h2>
+    <p id="colorModalDesc" style="color:#ccc; margin-top:0;">你選擇了萬用牌，請指定場上的顏色：</p>
+    <div id="colorGrid" class="color-grid"></div>
+    <button id="colorModalCancelBtn" class="btn btn-cancel-modal" onclick="cancelWildColor()">取消並重選其他牌</button>
+  </div>
+</div>
+
+<!-- 遊戲說明視窗 -->
+<div id="rulesModal" class="modal-overlay" onclick="if(event.target===this) closeModal('rulesModal')">
+  <div class="modal">
+    <button class="modal-close-x" onclick="playSound('click'); closeModal('rulesModal')" title="關閉">✕</button>
+    <h2>遊戲說明</h2>
+    <div class="manual-body">
+      <div class="manual-section">
+        <div class="manual-title">一、基本玩法與模式</div>
+        <ul class="manual-list">
+          <li><strong>經典模式：</strong>紅、黃、綠、藍 4 種顏色，開局每人 7 張牌。</li>
+          <li><strong>PLUS 模式：</strong>六色大亂鬥（紅、橘、黃、綠、藍、紫），開局每人 14 張牌，並加入更多特殊卡牌。</li>
+          <li><strong>出牌規則：</strong>打出與桌面同顏色或同符號的牌；無牌可出時點擊抽牌堆抽 1 張，抽到可出之牌可立即打出或跳過。</li>
+        </ul>
+      </div>
+
+      <div class="manual-section">
+        <div class="manual-title">二、功能牌效果</div>
+        <ul class="manual-list">
+          <li><strong>⊘ 跳過 / ⇄ 迴轉：</strong>跳過對手回合，由自己繼續出牌。</li>
+          <li><strong>+2 / 王牌 +4：</strong>使對手強制抽 2 或 4 張牌並跳過該回合。</li>
+          <li><strong>★ 調色盤：</strong>可無視顏色隨時打出，並指定下一個顏色。</li>
+          <li><strong>🗑-2 丟棄牌：</strong>隨機將自己手上的 2 張牌丟入棄牌堆。</li>
+          <li><strong>↑2 / 黑色 ↑4 丟牌：</strong>隨機將自己手上的 2 張（黑色版本為 4 張並指定顏色）牌轉移給對手。</li>
+          <li><strong>-2 減牌：</strong>隨機移除對手手上的 2 張牌至棄牌堆。</li>
+          <li><strong>? 問號牌：</strong>彩色版將變為同色隨機卡牌；黑色萬用版則會化為任意顏色與卡牌，並有機會觸發調色盤、王牌 +4 或 ↑4。</li>
+        </ul>
+      </div>
+
+      <div class="manual-section" style="margin-bottom:0;">
+        <div class="manual-title">三、UNO 宣告與勝負</div>
+        <ul class="manual-list">
+          <li>當手牌剩餘最後 1 張時，必須於短時間內按下「喊 UNO!」，否則將被罰抽 2 張牌。率先清空所有手牌即獲勝。</li>
+        </ul>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="playSound('click'); closeModal('rulesModal')" style="margin-top:16px; width:100%; padding:11px;">開始對決</button>
+  </div>
+</div>
+
+<!-- 勝負視窗 -->
+<div id="gameOverModal" class="modal-overlay">
+  <div class="modal">
+    <h2 id="winnerTitle">遊戲結束</h2>
+    <p id="winnerDesc" style="color:#dcdde1; font-size:1.05rem; margin-bottom:20px;"></p>
+    <div style="display:flex; gap:10px;">
+      <button class="btn" onclick="handleGameOverSecondary()" id="gameOverSecBtn" style="flex:1; padding:12px;">回主畫面</button>
+      <button class="btn btn-primary" onclick="handleGameOverPrimary()" id="gameOverPriBtn" style="flex:1.5; padding:12px; font-size:1rem;">再玩一局</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==================== 伺服器設定 ====================
+  const SERVER_URL = 'https://unoplus-backed.onrender.com';
+  const PROFILE_STORAGE_KEY = 'uno_plus_player_profile_v1';
+  const AVATARS = ['😎', '🦊', '🐱', '🐶', '🐼', '🦁', '🐸', '👾', '🤖', '👻', '🦄', '🔥', '👑', '🍀', '⚡', '🎯'];
+
+  // ==================== 音效引擎 (Web Audio API) ====================
+  let audioCtx = null;
+  let isMuted = false;
+  let lastHoverSoundTime = 0;
+
+  function getAudioContext() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+      }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function toggleSound() {
+    isMuted = !isMuted;
+    const label = isMuted ? '🔇 音效：關' : '🔊 音效：開';
+    document.getElementById('soundBtn').textContent = label;
+    document.getElementById('menuSoundBtn').textContent = label;
+    if (!isMuted) playSound('click');
+  }
+
+  function playTone(freq, duration, type = 'sine', startTimeOffset = 0, volume = 0.15, endFreq = null) {
+    const ctx = getAudioContext();
+    if (!ctx || isMuted) return;
+
+    const now = ctx.currentTime + startTimeOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+    }
+
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playNoise(duration, filterFreq = 1200, volume = 0.12) {
+    const ctx = getAudioContext();
+    if (!ctx || isMuted) return;
+
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(volume, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    noise.start();
+    noise.stop(ctx.currentTime + duration);
+  }
+
+  function playSound(name) {
+    if (isMuted) return;
+    switch (name) {
+      case 'click': playTone(620, 0.05, 'sine', 0, 0.08, 420); break;
+      case 'hover': {
+        const now = performance.now();
+        if (now - lastHoverSoundTime < 45) return;
+        lastHoverSoundTime = now;
+        playTone(760, 0.032, 'sine', 0, 0.038, 980);
+        break;
+      }
+      case 'swoosh': playNoise(0.11, 1800, 0.07); break;
+      case 'shuffle':
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => playNoise(0.045, 1600 + i * 200, 0.1), i * 55);
+        }
+        break;
+      case 'play':
+        playNoise(0.06, 1400, 0.14);
+        playTone(320, 0.08, 'triangle', 0, 0.12, 160);
+        break;
+      case 'draw':
+        playNoise(0.07, 2200, 0.09);
+        playTone(420, 0.075, 'sine', 0, 0.07, 580);
+        break;
+      case 'action':
+        playTone(523.25, 0.1, 'triangle', 0, 0.13);
+        playTone(783.99, 0.16, 'triangle', 0.07, 0.13);
+        break;
+      case 'attack':
+        playTone(220, 0.14, 'sawtooth', 0, 0.11, 110);
+        playTone(330, 0.18, 'square', 0.08, 0.09, 140);
+        break;
+      case 'discard':
+        playTone(440, 0.08, 'triangle', 0, 0.14, 660);
+        playTone(587.33, 0.12, 'triangle', 0.08, 0.14, 880);
+        break;
+      case 'give':
+        playTone(380, 0.1, 'triangle', 0, 0.13, 680);
+        playTone(520, 0.14, 'sine', 0.08, 0.12, 860);
+        break;
+      case 'mystery':
+        playTone(440, 0.08, 'sine', 0, 0.12);
+        playTone(554.37, 0.08, 'sine', 0.09, 0.12);
+        playTone(659.25, 0.08, 'sine', 0.18, 0.12);
+        playTone(880, 0.2, 'triangle', 0.27, 0.15);
+        break;
+      case 'uno':
+        playTone(659.25, 0.11, 'triangle', 0, 0.18);
+        playTone(987.77, 0.25, 'triangle', 0.1, 0.18);
+        break;
+      case 'penalty':
+        playTone(240, 0.18, 'sawtooth', 0, 0.12, 190);
+        playTone(170, 0.28, 'sawtooth', 0.16, 0.12, 120);
+        break;
+      case 'win':
+        playTone(523.25, 0.15, 'triangle', 0, 0.16);
+        playTone(659.25, 0.15, 'triangle', 0.11, 0.16);
+        playTone(783.99, 0.15, 'triangle', 0.22, 0.16);
+        playTone(1046.5, 0.45, 'triangle', 0.33, 0.18);
+        break;
+      case 'lose':
+        playTone(392.00, 0.2, 'triangle', 0, 0.15);
+        playTone(349.23, 0.2, 'triangle', 0.18, 0.15);
+        playTone(311.13, 0.22, 'triangle', 0.36, 0.15);
+        playTone(261.63, 0.45, 'triangle', 0.56, 0.15);
+        break;
+    }
+  }
+
+  // ==================== 特殊牌 Tooltip ====================
+  const SPECIAL_CARD_INFO = {
+    'skip': { title: '⊘ 跳過', desc: '跳過對手的下一回合，立即由你繼續出牌。' },
+    'reverse': { title: '⇄ 迴轉', desc: '在雙人對戰中可跳過對手回合，立即由你繼續出牌。' },
+    '+2': { title: '+2 加牌', desc: '使對手抽 2 張牌，並跳過其該回合。' },
+    '-2': { title: '-2 減牌', desc: '隨機將對手手上的 2 張牌移入棄牌堆。' },
+    'trash2': { title: '🗑-2 丟棄', desc: '隨機將自己手上的 2 張牌丟入棄牌堆。' },
+    'give2': { title: '↑2 丟牌', desc: '隨機將自己手上的 2 張牌轉移給對手。' },
+    'wild-give4': { title: '↑4 萬用丟牌', desc: '自由指定場上顏色，並隨機將自己手上的 4 張牌轉移給對手。' },
+    '?': { title: '? 驚喜問號', desc: '打出後將隨機變身為同顏色的任一張牌，並立即發動效果。' },
+    'wild': { title: '★ 調色盤', desc: '可於任何回合打出，並自由指定場上接下來的顏色。' },
+    'wild+4': { title: '王牌 +4', desc: '自由指定場上顏色，使對手抽 4 張牌並跳過該回合。' },
+    'wild?': { title: '? 萬用問號', desc: '可於任何回合打出，隨機變身為任意顏色與卡牌，並有機會化為調色盤、王牌 +4 或 ↑4。' }
+  };
+
+  let tooltipMobileTimer = null;
+
+  function showCardTooltip(card, cardEl) {
+    const info = SPECIAL_CARD_INFO[card.value];
+    if (!info) return;
+
+    const tooltip = document.getElementById('cardTooltip');
+    document.getElementById('tooltipTitle').textContent = info.title;
+    document.getElementById('tooltipDesc').textContent = info.desc;
+
+    tooltip.classList.add('show');
+    const cardRect = cardEl.getBoundingClientRect();
+    const tipRect = tooltip.getBoundingClientRect();
+
+    let left = cardRect.left + cardRect.width / 2 - tipRect.width / 2;
+    left = Math.max(10, Math.min(window.innerWidth - tipRect.width - 10, left));
+
+    let top = cardRect.top - tipRect.height - 14;
+    if (top < 8) top = cardRect.bottom + 10;
+
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  }
+
+  function hideCardTooltip() {
+    clearTimeout(tooltipMobileTimer);
+    document.getElementById('cardTooltip').classList.remove('show');
+  }
+
+  // ==================== 視覺特效與飛行系統 ====================
+  let gameEpoch = 0;
+  let isAnimating = false;
+  let shouldBounceDiscard = false;
+  let newlyEnteredIds = new Set();
+
+  function getHandLandingRect(who) {
+    const handEl = document.getElementById(who === 'player' ? 'playerHand' : 'botHand');
+    const handRect = handEl.getBoundingClientRect();
+    const refPile = document.getElementById('drawPile').getBoundingClientRect();
+
+    const targetW = who === 'player' ? refPile.width : 54;
+    const targetH = who === 'player' ? refPile.height : 80;
+
+    if (handEl.lastElementChild) {
+      const lastRect = handEl.lastElementChild.getBoundingClientRect();
+      const left = Math.min(handRect.right - targetW, lastRect.right - (who === 'bot' ? 16 : -6));
+      return {
+        left: Math.max(handRect.left, left),
+        top: lastRect.top,
+        width: targetW,
+        height: targetH
+      };
+    }
+
+    return {
+      left: handRect.left + handRect.width / 2 - targetW / 2,
+      top: handRect.top + handRect.height / 2 - targetH / 2,
+      width: targetW,
+      height: targetH
+    };
+  }
+
+  function animateFlyingCard({ startRect, endRect, card = null, faceDown = false, flipReveal = false, duration = 340 }) {
+    return new Promise((resolve) => {
+      const fxLayer = document.getElementById('fxLayer');
+      const wrapper = document.createElement('div');
+      wrapper.className = 'fx-card-wrapper';
+      wrapper.style.left = `${endRect.left}px`;
+      wrapper.style.top = `${endRect.top}px`;
+      wrapper.style.width = `${endRect.width}px`;
+      wrapper.style.height = `${endRect.height}px`;
+
+      if (faceDown) {
+        const back = document.createElement('div');
+        back.className = 'card-back fx-face';
+        wrapper.appendChild(back);
+      } else if (flipReveal && card) {
+        const front = createCardElement(card);
+        front.classList.add('fx-face');
+        const back = document.createElement('div');
+        back.className = 'card-back fx-face fx-back';
+        wrapper.appendChild(front);
+        wrapper.appendChild(back);
+      } else if (card) {
+        const front = createCardElement(card);
+        front.classList.add('fx-face');
+        wrapper.appendChild(front);
+      }
+
+      fxLayer.appendChild(wrapper);
+
+      const sx = startRect.left + startRect.width / 2;
+      const sy = startRect.top + startRect.height / 2;
+      const ex = endRect.left + endRect.width / 2;
+      const ey = endRect.top + endRect.height / 2;
+
+      const dx = sx - ex;
+      const dy = sy - ey;
+      const scaleX = startRect.width / endRect.width;
+      const scaleY = startRect.height / endRect.height;
+
+      const randRotEnd = faceDown ? (Math.random() * 8 - 4) : (Math.random() * 10 - 5);
+      const rotYStart = flipReveal ? 180 : 0;
+      const rotYMid = flipReveal ? 65 : 0;
+
+      const anim = wrapper.animate([
+        {
+          transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scaleX}, ${scaleY}) rotate(0deg) rotateY(${rotYStart}deg)`
+        },
+        {
+          offset: 0.45,
+          transform: `translate3d(${dx * 0.45}px, ${dy * 0.45 - 26}px, 0) scale(${((scaleX + 1) / 2) * 1.13}, ${((scaleY + 1) / 2) * 1.13}) rotate(${randRotEnd * 0.5}deg) rotateY(${rotYMid}deg)`
+        },
+        {
+          transform: `translate3d(0px, 0px, 0) scale(1, 1) rotate(${randRotEnd}deg) rotateY(0deg)`
+        }
+      ], {
+        duration,
+        easing: 'cubic-bezier(0.22, 0.85, 0.36, 1)',
+        fill: 'forwards'
+      });
+
+      anim.onfinish = () => {
+        wrapper.remove();
+        resolve();
+      };
+    });
+  }
+
+  function animateMultiDraw(who, count) {
+    const startRect = document.getElementById('drawPile').getBoundingClientRect();
+    const endRect = getHandLandingRect(who);
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        playSound('draw');
+        animateFlyingCard({
+          startRect,
+          endRect: { ...endRect, left: endRect.left + (i - count / 2) * 10 },
+          faceDown: true,
+          duration: 300
+        });
+      }, i * 110);
+    }
+  }
+
+  function showCallout(text, color = '#ffffff') {
+    const el = document.createElement('div');
+    el.className = 'callout-text';
+    el.textContent = text;
+    el.style.color = color;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1020);
+  }
+
+  function triggerTableShake() {
+    const table = document.getElementById('gameTable');
+    table.classList.remove('shake');
+    void table.offsetWidth;
+    table.classList.add('shake');
+  }
+
+  function triggerColorRipple(color) {
+    const dot = document.getElementById('colorDot');
+    dot.style.color = COLOR_HEX[color] || '#fff';
+    dot.classList.remove('ripple');
+    void dot.offsetWidth;
+    dot.classList.add('ripple');
+  }
+
+  // ==================== 畫面導覽 & 顏色設定 ====================
+  const CLASSIC_COLORS = ['red', 'yellow', 'green', 'blue'];
+  const PLUS_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+  const COLOR_NAMES = {
+    red: '紅色', orange: '橘色', yellow: '黃色',
+    green: '綠色', blue: '藍色', purple: '紫色', wild: '萬用'
+  };
+  const COLOR_HEX = {
+    red: '#e74c3c', orange: '#ff7f00', yellow: '#f1c40f',
+    green: '#27ae60', blue: '#2980b9', purple: '#8e44ad'
+  };
+
+  let gameMode = 'classic'; // 'classic' | 'plus'
+  let isOnlineMatch = false;
+
+  function getActiveColors() {
+    return gameMode === 'plus' ? PLUS_COLORS : CLASSIC_COLORS;
+  }
+
+  function getInitialHandCount() {
+    return gameMode === 'plus' ? 14 : 7;
+  }
+
+  function renderColorModalChoices() {
+    const grid = document.getElementById('colorGrid');
+    grid.innerHTML = '';
+    for (const color of getActiveColors()) {
+      const btn = document.createElement('button');
+      btn.className = `color-choice ${color}`;
+      btn.textContent = COLOR_NAMES[color];
+      btn.onclick = () => confirmWildColor(color);
+      grid.appendChild(btn);
+    }
+  }
+
+  function showScreen(screenId) {
+    const screens = ['mainMenu', 'singleSetupMenu', 'profileMenu', 'lobbyMenu', 'waitingRoom', 'gameContainer'];
+    for (const id of screens) {
+      document.getElementById(id).classList.toggle('hidden', id !== screenId);
+    }
+  }
+
+  function applyModeVisuals(mode) {
+    gameMode = mode;
+    document.body.classList.toggle('plus-mode', mode === 'plus');
+    const modeBadge = document.getElementById('modeBadge');
+    modeBadge.textContent = mode === 'plus' ? 'PLUS 模式' : '經典模式';
+    modeBadge.classList.toggle('plus-tag', mode === 'plus');
+    renderColorModalChoices();
+  }
+
+  // ==================== 單人模式選單 ====================
+  let selectedSingleMode = 'classic';
+
+  function openSingleSetup() {
+    playSound('click');
+    showScreen('singleSetupMenu');
+  }
+
+  function selectSingleMode(mode) {
+    playSound('click');
+    selectedSingleMode = mode;
+    document.getElementById('singleModeClassic').classList.toggle('selected', mode === 'classic');
+    document.getElementById('singleModePlus').classList.toggle('selected', mode === 'plus');
+  }
+
+  function startSingleMatch() {
+    playSound('click');
+    isOnlineMatch = false;
+    applyModeVisuals(selectedSingleMode);
+    document.getElementById('restartBtn').style.display = 'inline-block';
+    document.getElementById('opponentLabel').textContent = '🤖 機器人對手';
+    document.getElementById('playerLabel').textContent = '🧑 你的回合';
+    showScreen('gameContainer');
+    initSingleGame(true);
+  }
+
+  // ==================== 多人連線：頭像、暱稱本機儲存 & 大廳 ====================
+  let myProfile = { nickname: '', avatar: '😎' };
+  let createRoomMode = 'classic';
+  let socket = null;
+  let isWaitingRoom = false;
+
+  function loadSavedProfile() {
+    try {
+      const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.nickname) return parsed;
+    } catch (_) {}
+    return null;
+  }
+
+  function renderAvatarGrid(selectedAvatar) {
+    const grid = document.getElementById('avatarGrid');
+    grid.innerHTML = '';
+    AVATARS.forEach(av => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `avatar-item${av === selectedAvatar ? ' selected' : ''}`;
+      btn.textContent = av;
+      btn.onclick = () => {
+        playSound('click');
+        myProfile.avatar = av;
+        renderAvatarGrid(av);
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  function openMultiplayerEntry() {
+    playSound('click');
+    // 預先喚醒 Render 伺服器
+    fetch(`${SERVER_URL}/health`).catch(() => {});
+
+    const saved = loadSavedProfile();
+    const savedBox = document.getElementById('savedProfileBox');
+
+    if (saved) {
+      savedBox.style.display = 'flex';
+      document.getElementById('savedAvatarPreview').textContent = saved.avatar || '😎';
+      document.getElementById('savedNamePreview').textContent = saved.nickname;
+      myProfile = { nickname: saved.nickname, avatar: saved.avatar || '😎' };
+      document.getElementById('nicknameInput').value = saved.nickname;
+    } else {
+      savedBox.style.display = 'none';
+      myProfile = { nickname: '', avatar: '😎' };
+      document.getElementById('nicknameInput').value = '';
+    }
+
+    renderAvatarGrid(myProfile.avatar);
+    showScreen('profileMenu');
+  }
+
+  function useSavedProfile() {
+    playSound('click');
+    const saved = loadSavedProfile();
+    if (!saved) return;
+    myProfile = { nickname: saved.nickname, avatar: saved.avatar || '😎' };
+    enterLobby();
+  }
+
+  function saveProfileAndEnterLobby() {
+    const rawName = document.getElementById('nicknameInput').value.trim();
+    if (!rawName) {
+      alert('請先輸入你的暱稱！');
+      document.getElementById('nicknameInput').focus();
+      return;
+    }
+    playSound('click');
+    myProfile.nickname = rawName.slice(0, 14);
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(myProfile));
+    } catch (_) {}
+    enterLobby();
+  }
+
+  function enterLobby() {
+    document.getElementById('lobbyMyAvatar').textContent = myProfile.avatar;
+    document.getElementById('lobbyMyName').textContent = myProfile.nickname;
+    document.getElementById('lobbyError').textContent = '';
+    showScreen('lobbyMenu');
+    ensureSocketConnected();
+  }
+
+  function leaveLobbyToMenu() {
+    playSound('click');
+    showScreen('mainMenu');
+  }
+
+  function selectCreateRoomMode(mode) {
+    playSound('click');
+    createRoomMode = mode;
+    document.getElementById('createModeClassic').classList.toggle('selected', mode === 'classic');
+    document.getElementById('createModePlus').classList.toggle('selected', mode === 'plus');
+  }
+
+  function updateConnectionUI(connected, text) {
+    document.getElementById('connStatusBadge').textContent = text;
+    document.getElementById('createRoomBtn').disabled = !connected;
+    document.getElementById('joinByIdBtn').disabled = !connected;
+  }
+
+  function ensureSocketConnected() {
+    if (typeof io === 'undefined') {
+      updateConnectionUI(false, '🔴 無法載入連線模組');
+      return;
+    }
+
+    if (socket) {
+      if (socket.connected) {
+        updateConnectionUI(true, '🟢 已連線至伺服器');
+        refreshPublicRooms();
+      } else {
+        updateConnectionUI(false, '🟡 正在喚醒伺服器...');
+        socket.connect();
+      }
+      return;
+    }
+
+    updateConnectionUI(false, '🟡 正在喚醒 Render 伺服器（約需幾秒）...');
+    socket = io(SERVER_URL, {
+      transports: ['websocket', 'polling']
+    });
+
+    socket.on('connect', () => {
+      updateConnectionUI(true, '🟢 已連線至伺服器');
+      refreshPublicRooms();
+    });
+
+    socket.on('connect_error', () => {
+      updateConnectionUI(false, '🟡 伺服器喚醒重試中...');
+    });
+
+    socket.on('disconnect', () => {
+      updateConnectionUI(false, '🔴 連線已中斷');
+      if (isWaitingRoom) {
+        isWaitingRoom = false;
+        showScreen('lobbyMenu');
+        document.getElementById('lobbyError').textContent = '與伺服器斷線，請重新連線。';
+      }
+    });
+
+    socket.on('public_rooms_list', (roomsList) => {
+      renderPublicRooms(roomsList || []);
+    });
+
+    socket.on('match_started', (data) => {
+      handleOnlineMatchStarted(data);
+    });
+
+    socket.on('game_state', (state) => {
+      handleOnlineGameState(state);
+    });
+
+    socket.on('game_event', (evt) => {
+      handleOnlineGameEvent(evt);
+    });
+
+    socket.on('request_forced_color', (data) => {
+      handleOnlineForcedColorRequest(data);
+    });
+  }
+
+  function refreshPublicRooms() {
+    if (!socket || !socket.connected) return;
+    socket.emit('get_public_rooms', (list) => {
+      renderPublicRooms(list || []);
+    });
+  }
+
+  function renderPublicRooms(list) {
+    const container = document.getElementById('publicRoomsList');
+    container.innerHTML = '';
+
+    if (list.length === 0) {
+      container.innerHTML = '<div class="empty-rooms">目前沒有公開等待中的房間<br>你可以自己創建一間，或輸入 6 位數 ID 加入！</div>';
+      return;
+    }
+
+    list.forEach(room => {
+      const item = document.createElement('div');
+      item.className = 'room-item';
+      const modeTag = room.mode === 'plus' ? 'PLUS 模式' : '經典模式';
+      item.innerHTML = `
+        <div class="room-item-left">
+          <div class="avatar-circle" style="width:36px;height:36px;font-size:1.2rem;">${escapeHtml(room.hostAvatar || '😎')}</div>
+          <div style="min-width:0;">
+            <div class="room-host-name">${escapeHtml(room.hostName)}</div>
+            <div class="room-meta">${modeTag} · ID: ${escapeHtml(room.roomId)}</div>
+          </div>
+        </div>
+        <button class="btn btn-green" style="padding:6px 12px;font-size:0.82rem;white-space:nowrap;">加入對決</button>
+      `;
+      item.querySelector('button').onclick = () => joinRoomById(room.roomId);
+      container.appendChild(item);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+  }
+
+  function handleCreateRoom() {
+    if (!socket || !socket.connected) return;
+    playSound('click');
+    document.getElementById('lobbyError').textContent = '';
+
+    const isPrivate = document.getElementById('privateRoomCheckbox').checked;
+    socket.emit('create_room', {
+      nickname: myProfile.nickname,
+      avatar: myProfile.avatar,
+      mode: createRoomMode,
+      isPrivate
+    }, (res) => {
+      if (!res || !res.ok) {
+        document.getElementById('lobbyError').textContent = (res && res.error) || '建立房間失敗。';
+        return;
+      }
+      isWaitingRoom = true;
+      document.getElementById('waitingRoomIdText').textContent = res.roomId;
+      document.getElementById('waitingModeDesc').textContent =
+        `${res.mode === 'plus' ? 'PLUS 模式' : '經典模式'} · ${res.isPrivate ? '🔒 私人房間（需 ID 加入）' : '🌐 公開房間'}`;
+      document.getElementById('waitingVisibilityNote').textContent = res.isPrivate
+        ? '請將上方 6 位數房間 ID 分享給朋友，加入後立即開戰！'
+        : '公開房間已顯示於大廳列表，有人加入後將立即開戰！';
+      showScreen('waitingRoom');
+    });
+  }
+
+  function handleJoinById() {
+    const id = document.getElementById('joinRoomIdInput').value.trim();
+    if (!id) {
+      document.getElementById('lobbyError').textContent = '請輸入 6 位數房間 ID。';
+      return;
+    }
+    joinRoomById(id);
+  }
+
+  function joinRoomById(roomId) {
+    if (!socket || !socket.connected) return;
+    playSound('click');
+    document.getElementById('lobbyError').textContent = '';
+    socket.emit('join_room', {
+      roomId,
+      nickname: myProfile.nickname,
+      avatar: myProfile.avatar
+    }, (res) => {
+      if (!res || !res.ok) {
+        document.getElementById('lobbyError').textContent = (res && res.error) || '加入房間失敗。';
+      }
+    });
+  }
+
+  function copyRoomId() {
+    const code = document.getElementById('waitingRoomIdText').textContent;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(() => {
+        playSound('click');
+        alert(`已複製房間 ID：${code}`);
+      }).catch(() => {});
+    }
+  }
+
+  function handleCancelWaitingRoom() {
+    playSound('click');
+    isWaitingRoom = false;
+    if (socket && socket.connected) {
+      socket.emit('leave_room');
+    }
+    showScreen('lobbyMenu');
+    refreshPublicRooms();
+  }
+
+  // ==================== 多人連線即時狀態與動畫 ====================
+  let onlineState = null;
+  let onlineOppVisualCount = 0;
+  let onlineMyVisualHand = [];
+  let onlineTopDiscardOverride = null;
+  let isOnlineDealing = false;
+  let onlineFlightLock = false;
+
+  async function handleOnlineMatchStarted(data) {
+    gameEpoch++;
+    const myEpoch = gameEpoch;
+
+    isOnlineMatch = true;
+    isWaitingRoom = false;
+    isAnimating = true;
+    isOnlineDealing = true;
+    onlineFlightLock = false;
+    shouldBounceDiscard = false;
+    newlyEnteredIds.clear();
+    onlineState = null;
+    onlineMyVisualHand = [];
+    onlineOppVisualCount = 0;
+    onlineTopDiscardOverride = null;
+
+    hideCardTooltip();
+    closeModal('colorModal');
+    closeModal('gameOverModal');
+    document.getElementById('fxLayer').innerHTML = '';
+
+    applyModeVisuals(data.mode);
+    document.getElementById('restartBtn').style.display = 'none';
+    document.getElementById('opponentLabel').textContent = `${data.opponent.avatar} ${data.opponent.nickname}`;
+    document.getElementById('playerLabel').textContent = `${data.me.avatar} ${data.me.nickname}`;
+
+    showScreen('gameContainer');
+    setStatus(`配對成功！正在發牌（每人 ${data.dealCount} 張）...`);
+    render();
+
+    playSound('shuffle');
+    await sleep(180);
+    if (myEpoch !== gameEpoch) return;
+
+    const drawPileEl = document.getElementById('drawPile');
+    const dealCount = data.dealCount;
+    const staggerMs = data.mode === 'plus' ? 45 : 75;
+    const flightMs = data.mode === 'plus' ? 140 : 185;
+
+    for (let i = 0; i < dealCount; i++) {
+      if (myEpoch !== gameEpoch) return;
+
+      // 飛向玩家
+      const pStart = drawPileEl.getBoundingClientRect();
+      const pEnd = getHandLandingRect('player');
+      playSound('draw');
+      animateFlyingCard({ startRect: pStart, endRect: pEnd, faceDown: true, duration: flightMs })
+        .then(() => {
+          if (myEpoch !== gameEpoch) return;
+          if (onlineState && onlineState.me.hand[i]) {
+            const c = onlineState.me.hand[i];
+            newlyEnteredIds.add(c.id);
+            onlineMyVisualHand.push(c);
+            render();
+          }
+        });
+
+      await sleep(staggerMs);
+      if (myEpoch !== gameEpoch) return;
+
+      // 飛向對手
+      const bStart = drawPileEl.getBoundingClientRect();
+      const bEnd = getHandLandingRect('bot');
+      playSound('draw');
+      animateFlyingCard({ startRect: bStart, endRect: bEnd, faceDown: true, duration: flightMs })
+        .then(() => {
+          if (myEpoch !== gameEpoch) return;
+          onlineOppVisualCount++;
+          render();
+        });
+
+      await sleep(staggerMs);
+    }
+
+    await sleep(flightMs + 40);
+    if (myEpoch !== gameEpoch) return;
+
+    // 翻開起始底牌
+    if (onlineState && onlineState.topDiscard) {
+      const startRect = drawPileEl.getBoundingClientRect();
+      const discardRect = document.getElementById('discardPile').getBoundingClientRect();
+      playSound('swoosh');
+      await animateFlyingCard({
+        startRect,
+        endRect: discardRect,
+        card: onlineState.topDiscard,
+        flipReveal: true,
+        duration: 320
+      });
+      if (myEpoch !== gameEpoch) return;
+      playSound('play');
+      triggerColorRipple(onlineState.currentColor);
+    }
+
+    isOnlineDealing = false;
+    isAnimating = false;
+    shouldBounceDiscard = true;
+    render();
+    if (onlineState) {
+      setStatus(onlineState.isMyTurn ? '發牌完成！輪到你出牌。' : `發牌完成！等待 ${onlineState.opponent.nickname} 出牌...`);
+    }
+  }
+
+  function handleOnlineGameState(state) {
+    onlineState = state;
+    if (isOnlineDealing || onlineFlightLock) return;
+
+    render();
+    if (state.status === 'playing' && !state.awaitingForcedColor) {
+      if (state.isMyTurn) {
+        if (state.hasDrawnThisTurn) {
+          setStatus('抽到的牌可以使用！可直接打出或按「跳過出牌」。');
+        } else {
+          setStatus('輪到你出牌！');
+        }
+      } else if (state.opponent) {
+        setStatus(`等待 ${state.opponent.nickname} 出牌...`);
+      }
+    }
+  }
+
+  async function handleOnlineGameEvent(evt) {
+    if (!isOnlineMatch) return;
+    const myEpoch = gameEpoch;
+
+    switch (evt.type) {
+      case 'play_flight': {
+        if (evt.actor === 'opponent') {
+          onlineFlightLock = true;
+          const botHandEl = document.getElementById('botHand');
+          const midIdx = Math.floor(botHandEl.children.length / 2);
+          const cardBackDom = botHandEl.children[midIdx] || botHandEl;
+          const discardDom = document.getElementById('discardPile').firstElementChild || document.getElementById('discardPile');
+          if (cardBackDom && discardDom) {
+            const startRect = cardBackDom.getBoundingClientRect();
+            const endRect = discardDom.getBoundingClientRect();
+            if (botHandEl.children[midIdx]) botHandEl.children[midIdx].style.opacity = '0';
+            playSound('swoosh');
+            await animateFlyingCard({ startRect, endRect, card: evt.card, flipReveal: true, duration: 330 });
+            if (myEpoch !== gameEpoch) return;
+          }
+          onlineTopDiscardOverride = evt.card;
+          onlineFlightLock = false;
+          render();
+        }
+        break;
+      }
+      case 'mystery_start': {
+        const topEl = document.getElementById('discardPile').firstElementChild;
+        if (topEl) {
+          topEl.classList.remove('land-pop');
+          topEl.classList.add('mystery-spin');
+        }
+        playSound('mystery');
+        showCallout('? 隨機變身中...', '#f1c40f');
+        setStatus(`${evt.actor === 'me' ? '你的' : '對手的'}問號牌正在隨機變身...`);
+        break;
+      }
+      case 'minus2': {
+        playSound('discard');
+        showCallout(`${evt.fromMystery ? '(? 變身為) ' : ''}對手減牌 -2!`, '#1dd1a1');
+        const fromEl = document.getElementById(evt.target === 'me' ? 'playerHand' : 'botHand');
+        const discardRect = document.getElementById('discardPile').getBoundingClientRect();
+        const cnt = evt.removedCount || 0;
+        for (let i = 0; i < cnt; i++) {
+          const sample = fromEl.children[i] || fromEl;
+          const startRect = sample.getBoundingClientRect();
+          setTimeout(() => {
+            if (myEpoch !== gameEpoch) return;
+            playSound('swoosh');
+            animateFlyingCard({
+              startRect,
+              endRect: discardRect,
+              card: evt.removedCards ? evt.removedCards[i] : null,
+              faceDown: !(evt.removedCards && evt.removedCards[i]),
+              flipReveal: evt.target === 'opponent',
+              duration: 280
+            });
+          }, i * 90);
+        }
+        break;
+      }
+      case 'trash2': {
+        playSound('discard');
+        showCallout(`${evt.fromMystery ? '(? 變身為) ' : ''}🗑 丟棄 ${evt.trashedCount} 張牌!`, '#54a0ff');
+        const fromEl = document.getElementById(evt.actor === 'me' ? 'playerHand' : 'botHand');
+        const discardRect = document.getElementById('discardPile').getBoundingClientRect();
+        const cnt = evt.trashedCount || 0;
+        for (let i = 0; i < cnt; i++) {
+          const sample = fromEl.children[i] || fromEl;
+          const startRect = sample.getBoundingClientRect();
+          setTimeout(() => {
+            if (myEpoch !== gameEpoch) return;
+            playSound('swoosh');
+            animateFlyingCard({
+              startRect,
+              endRect: discardRect,
+              card: evt.trashedCards ? evt.trashedCards[i] : null,
+              faceDown: !(evt.trashedCards && evt.trashedCards[i]),
+              flipReveal: evt.actor === 'opponent',
+              duration: 280
+            });
+          }, i * 90);
+        }
+        break;
+      }
+      case 'give_cards': {
+        playSound('give');
+        triggerTableShake();
+        const label = evt.target === 'me' ? '你' : '對手';
+        showCallout(`${evt.fromMystery ? '(? 變身為) ' : ''}↑${evt.giveCount} 丟給${label}!`, '#ff9f43');
+        const fromEl = document.getElementById(evt.actor === 'me' ? 'playerHand' : 'botHand');
+        const targetRect = getHandLandingRect(evt.target === 'me' ? 'player' : 'bot');
+        const cnt = evt.giveCount || 0;
+        for (let i = 0; i < cnt; i++) {
+          const sample = fromEl.children[i] || fromEl;
+          const startRect = sample.getBoundingClientRect();
+          const cObj = evt.givenCards ? evt.givenCards[i] : null;
+          if (evt.target === 'me' && cObj) newlyEnteredIds.add(cObj.id);
+          setTimeout(() => {
+            if (myEpoch !== gameEpoch) return;
+            playSound('swoosh');
+            animateFlyingCard({
+              startRect,
+              endRect: { ...targetRect, left: targetRect.left + (i - cnt / 2) * 10 },
+              card: cObj,
+              faceDown: !cObj,
+              flipReveal: evt.actor === 'opponent',
+              duration: 310
+            });
+          }, i * 85);
+        }
+        break;
+      }
+      case 'draw_card': {
+        if (evt.actor === 'me' && evt.card) {
+          newlyEnteredIds.add(evt.card.id);
+        } else if (evt.actor === 'opponent') {
+          playSound('draw');
+          const startRect = document.getElementById('drawPile').getBoundingClientRect();
+          const endRect = getHandLandingRect('bot');
+          animateFlyingCard({ startRect, endRect, faceDown: true, duration: 300 });
+        }
+        break;
+      }
+      case 'penalty_draw': {
+        const who = evt.target === 'me' ? 'player' : 'bot';
+        animateMultiDraw(who, evt.count);
+        if (evt.reason === 'uno_penalty') {
+          playSound('penalty');
+          triggerTableShake();
+          showCallout(evt.target === 'me' ? '忘記喊 UNO! +2' : '對手忘記喊 UNO! +2', '#e74c3c');
+        }
+        break;
+      }
+      case 'card_resolved': {
+        onlineTopDiscardOverride = null;
+        shouldBounceDiscard = true;
+        const c = evt.card;
+        if (c.value === '+2' || c.value === 'wild+4') {
+          playSound('attack');
+          triggerTableShake();
+          showCallout(c.value === '+2' ? '+2 攻擊!' : '王牌 +4!', '#ff5252');
+        } else if (['skip', 'reverse', 'wild'].includes(c.value)) {
+          playSound('action');
+          if (c.value === 'skip') showCallout('⊘ 跳過!', '#f39c12');
+          else if (c.value === 'reverse') showCallout('⇄ 迴轉!', '#3498db');
+          else if (evt.fromMystery) showCallout(`變身 ${describeCard(c, evt.chosenColor)}`, COLOR_HEX[evt.chosenColor] || '#fff');
+        } else if (!['-2', 'trash2', 'give2', 'wild-give4'].includes(c.value)) {
+          playSound('play');
+          if (evt.fromMystery) showCallout(`變身 ${describeCard(c)}!`, COLOR_HEX[c.color] || '#fff');
+        }
+        triggerColorRipple(evt.chosenColor || c.color);
+        break;
+      }
+      case 'uno_shout': {
+        playSound('uno');
+        showCallout(evt.actor === 'me' ? 'UNO!' : '對手喊了 UNO!', '#f1c40f');
+        break;
+      }
+      case 'game_over': {
+        isGameOver = true;
+        isAnimating = false;
+        onlineFlightLock = false;
+        hideCardTooltip();
+        closeModal('colorModal');
+
+        const titleEl = document.getElementById('winnerTitle');
+        const descEl = document.getElementById('winnerDesc');
+        document.getElementById('gameOverSecBtn').textContent = '回主畫面';
+        document.getElementById('gameOverPriBtn').textContent = '返回連線大廳';
+
+        if (evt.winner === 'me') {
+          playSound('win');
+          titleEl.textContent = '🎉 恭喜你贏了！';
+          descEl.textContent = evt.reason === 'disconnect'
+            ? '對手已離開房間或斷線，系統判定你獲勝！'
+            : `你成功清空所有手牌！對手還剩 ${evt.oppCount} 張牌。`;
+        } else {
+          playSound('lose');
+          titleEl.textContent = `🏆 ${evt.winnerName} 獲勝！`;
+          descEl.textContent = `對手率先出完手牌，你手上還剩 ${evt.myCount} 張牌，再接再厲！`;
+        }
+        setTimeout(() => openModal('gameOverModal'), 350);
+        break;
+      }
+    }
+  }
+
+  function handleOnlineForcedColorRequest(data) {
+    const c = data.resolvedCard;
+    const callLabel = c.value === 'wild' ? '變身：調色盤!'
+                    : c.value === 'wild+4' ? '變身：王牌 +4!'
+                    : '變身：萬用 ↑4!';
+    showCallout(callLabel, '#ff9ff3');
+    setStatus(`你的 ? 牌變成了 ${describeCard(c)}！請選擇顏色。`);
+    openColorModal({
+      forced: true,
+      contextMsg: `你的萬用問號牌變身成了「${describeCard(c)}」！請指定場上的顏色：`
+    });
+  }
+
+  // ==================== 單機模式核心邏輯 (1v1 vs Bot) ====================
+  let deck = [];
+  let discardPile = [];
+  let playerHand = [];
+  let botHand = [];
+
+  let currentColor = '';
+  let currentValue = '';
+  let turn = 'player';
+  let isGameOver = false;
+
+  let hasDrawnThisTurn = false;
+  let drawnCardId = null;
+  let pendingWildIndex = null;
+
+  let isForcedColorPick = false;
+  let forcedWildContext = null;
+
+  let playerSaidUno = false;
+  let unoPenaltyTimer = null;
+  let botTimer = null;
+
+  function createDeck() {
+    const newDeck = [];
+    let idCounter = 1;
+    const colors = getActiveColors();
+
+    for (const color of colors) {
+      newDeck.push({ id: idCounter++, color, value: '0' });
+      const doubles = gameMode === 'plus'
+        ? ['1','2','3','4','5','6','7','8','9','skip','reverse','+2','-2','trash2','give2','?']
+        : ['1','2','3','4','5','6','7','8','9','skip','reverse','+2'];
+      for (const val of doubles) {
+        newDeck.push({ id: idCounter++, color, value: val });
+        newDeck.push({ id: idCounter++, color, value: val });
+      }
+    }
+
+    for (let i = 0; i < 4; i++) {
+      newDeck.push({ id: idCounter++, color: 'wild', value: 'wild' });
+      newDeck.push({ id: idCounter++, color: 'wild', value: 'wild+4' });
+      if (gameMode === 'plus') {
+        newDeck.push({ id: idCounter++, color: 'wild', value: 'wild?' });
+        newDeck.push({ id: idCounter++, color: 'wild', value: 'wild-give4' });
+      }
+    }
+    return newDeck;
+  }
+
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  async function initSingleGame(withSound = false) {
+    if (isOnlineMatch) return;
+    gameEpoch++;
+    const myEpoch = gameEpoch;
+
+    clearTimeout(unoPenaltyTimer);
+    clearTimeout(botTimer);
+    unoPenaltyTimer = null;
+    isAnimating = true;
+    shouldBounceDiscard = false;
+    newlyEnteredIds.clear();
+
+    hideCardTooltip();
+    closeModal('colorModal');
+    closeModal('gameOverModal');
+    document.getElementById('fxLayer').innerHTML = '';
+
+    deck = shuffle(createDeck());
+    discardPile = [];
+    playerHand = [];
+    botHand = [];
+    isGameOver = false;
+    hasDrawnThisTurn = false;
+    drawnCardId = null;
+    pendingWildIndex = null;
+    isForcedColorPick = false;
+    forcedWildContext = null;
+    playerSaidUno = false;
+    currentColor = '';
+    currentValue = '';
+    turn = 'player';
+
+    const dealCount = getInitialHandCount();
+    const plannedPlayerCards = [];
+    const plannedBotCards = [];
+    for (let i = 0; i < dealCount; i++) {
+      plannedPlayerCards.push(deck.pop());
+      plannedBotCards.push(deck.pop());
+    }
+
+    const forbiddenFirst = ['skip','reverse','+2','-2','trash2','give2','?'];
+    let firstCardIndex = deck.findIndex(c => c.color !== 'wild' && !forbiddenFirst.includes(c.value));
+    if (firstCardIndex === -1) firstCardIndex = deck.length - 1;
+    const firstCard = deck.splice(firstCardIndex, 1)[0];
+
+    setStatus(`正在發牌（每人 ${dealCount} 張）...`);
+    render();
+
+    if (withSound) playSound('shuffle');
+    await sleep(200);
+    if (myEpoch !== gameEpoch) return;
+
+    const drawPileEl = document.getElementById('drawPile');
+    const staggerMs = gameMode === 'plus' ? 58 : 95;
+    const flightMs = gameMode === 'plus' ? 165 : 210;
+
+    for (let i = 0; i < dealCount; i++) {
+      if (myEpoch !== gameEpoch) return;
+      const pCard = plannedPlayerCards[i];
+      const pStart = drawPileEl.getBoundingClientRect();
+      const pEnd = getHandLandingRect('player');
+      playSound('draw');
+      animateFlyingCard({ startRect: pStart, endRect: pEnd, faceDown: true, duration: flightMs })
+        .then(() => {
+          if (myEpoch !== gameEpoch) return;
+          newlyEnteredIds.add(pCard.id);
+          playerHand.push(pCard);
+          render();
+        });
+
+      await sleep(staggerMs);
+      if (myEpoch !== gameEpoch) return;
+
+      const bCard = plannedBotCards[i];
+      const bStart = drawPileEl.getBoundingClientRect();
+      const bEnd = getHandLandingRect('bot');
+      playSound('draw');
+      animateFlyingCard({ startRect: bStart, endRect: bEnd, faceDown: true, duration: flightMs })
+        .then(() => {
+          if (myEpoch !== gameEpoch) return;
+          botHand.push(bCard);
+          render();
+        });
+
+      await sleep(staggerMs);
+    }
+
+    await sleep(flightMs + 30);
+    if (myEpoch !== gameEpoch) return;
+
+    const startRect = drawPileEl.getBoundingClientRect();
+    const discardRect = document.getElementById('discardPile').getBoundingClientRect();
+    playSound('swoosh');
+
+    await animateFlyingCard({
+      startRect,
+      endRect: discardRect,
+      card: firstCard,
+      flipReveal: true,
+      duration: 340
+    });
+    if (myEpoch !== gameEpoch) return;
+
+    discardPile.push(firstCard);
+    currentColor = firstCard.color;
+    currentValue = firstCard.value;
+    shouldBounceDiscard = true;
+    isAnimating = false;
+
+    playSound('play');
+    triggerColorRipple(currentColor);
+    setStatus('發牌完成！輪到你出牌。');
+    render();
+  }
+
+  function replenishDeckIfNeeded() {
+    if (deck.length === 0 && discardPile.length > 1) {
+      const topCard = discardPile.pop();
+      deck = shuffle(discardPile);
+      discardPile = [topCard];
+    }
+  }
+
+  function drawCards(who, count) {
+    const drawn = [];
+    for (let i = 0; i < count; i++) {
+      replenishDeckIfNeeded();
+      if (deck.length === 0) break;
+      const card = deck.pop();
+      drawn.push(card);
+      if (who === 'player') playerHand.push(card);
+      else botHand.push(card);
+    }
+    if (who === 'player' && playerHand.length > 1) {
+      playerSaidUno = false;
+      clearTimeout(unoPenaltyTimer);
+      unoPenaltyTimer = null;
+    }
+    return drawn;
+  }
+
+  function isPlayableCard(card, activeColor, activeValue) {
+    if (card.color === 'wild') return true;
+    return card.color === activeColor || card.value === activeValue;
+  }
+
+  const TRASH_SVG = `<svg viewBox="0 0 24 24" class="trash-svg" aria-hidden="true"><path d="M9 3h6v2H9V3zM4 6h16v2H4V6zm2 3h12l-1 12H7L6 9z"/></svg>`;
+  const TRASH_SVG_SM = `<svg viewBox="0 0 24 24" class="trash-svg-sm" aria-hidden="true"><path d="M9 3h6v2H9V3zM4 6h16v2H4V6zm2 3h12l-1 12H7L6 9z"/></svg>`;
+
+  function formatSymbol(val) {
+    switch (val) {
+      case 'skip': return '⊘';
+      case 'reverse': return '⇄';
+      case 'give2': return '↑2';
+      case 'wild': return '★';
+      case 'wild+4': return '+4';
+      case 'wild?': return '?';
+      case 'wild-give4': return '↑4';
+      default: return val;
+    }
+  }
+
+  function isCompactSymbol(val) {
+    return ['give2', 'wild-give4'].includes(val);
+  }
+
+  function describeCard(card, chosenColor) {
+    const sym = card.value === 'skip' ? '跳過'
+              : card.value === 'reverse' ? '迴轉'
+              : card.value === '-2' ? '減牌 -2'
+              : card.value === 'trash2' ? '丟棄牌 🗑-2'
+              : card.value === 'give2' ? '丟牌 ↑2'
+              : card.value === '?' ? '問號 ?'
+              : card.value === 'wild' ? '調色盤'
+              : card.value === 'wild+4' ? '王牌 +4'
+              : card.value === 'wild?' ? '萬用問號 ?'
+              : card.value === 'wild-give4' ? '萬用丟牌 ↑4'
+              : card.value;
+    if (card.color === 'wild') {
+      return chosenColor ? `${sym}（指定${COLOR_NAMES[chosenColor]}）` : sym;
+    }
+    return `${COLOR_NAMES[card.color]} ${sym}`;
+  }
+
+  function openColorModal({ forced = false, contextMsg = '' } = {}) {
+    isForcedColorPick = forced;
+    document.getElementById('colorModalCloseX').style.display = forced ? 'none' : 'flex';
+    document.getElementById('colorModalCancelBtn').style.display = forced ? 'none' : 'inline-block';
+    document.getElementById('colorModalDesc').textContent = contextMsg || (forced
+      ? '萬用問號牌變身成調色盤類卡牌！請指定場上的顏色：'
+      : '你選擇了萬用調色盤牌，請指定場上的顏色：');
+    openModal('colorModal');
+  }
+
+  // ==================== 統一玩家互動入口 (單機 / 連線共用) ====================
+  function getViewState() {
+    if (isOnlineMatch) {
+      if (isOnlineDealing) {
+        return {
+          currentColor: '',
+          currentValue: '',
+          deckCount: 0,
+          topDiscard: null,
+          isMyTurn: false,
+          hasDrawnThisTurn: false,
+          drawnCardId: null,
+          meHand: onlineMyVisualHand,
+          meSaidUno: false,
+          oppCount: onlineOppVisualCount
+        };
+      }
+      const st = onlineState || {};
+      return {
+        currentColor: st.currentColor || '',
+        currentValue: st.currentValue || '',
+        deckCount: st.deckCount || 0,
+        topDiscard: onlineTopDiscardOverride || st.topDiscard || null,
+        isMyTurn: Boolean(st.isMyTurn),
+        hasDrawnThisTurn: Boolean(st.hasDrawnThisTurn),
+        drawnCardId: st.drawnCardId || null,
+        meHand: (st.me && st.me.hand) || [],
+        meSaidUno: Boolean(st.me && st.me.saidUno),
+        oppCount: (st.opponent && st.opponent.handCount) || 0
+      };
+    }
+
+    return {
+      currentColor,
+      currentValue,
+      deckCount: deck.length,
+      topDiscard: discardPile.length > 0 ? discardPile[discardPile.length - 1] : null,
+      isMyTurn: turn === 'player',
+      hasDrawnThisTurn,
+      drawnCardId,
+      meHand: playerHand,
+      meSaidUno: playerSaidUno,
+      oppCount: botHand.length
+    };
+  }
+
+  function handlePlayerCardClick(index, cardEl) {
+    const view = getViewState();
+    if (!view.isMyTurn || isGameOver || isAnimating || onlineFlightLock) return;
+    const card = view.meHand[index];
+    if (!card) return;
+
+    const canPlayThis = isPlayableCard(card, view.currentColor, view.currentValue) &&
+      (!view.hasDrawnThisTurn || card.id === view.drawnCardId);
+
+    if (!canPlayThis) {
+      if (SPECIAL_CARD_INFO[card.value] && cardEl) {
+        showCardTooltip(card, cardEl);
+        clearTimeout(tooltipMobileTimer);
+        tooltipMobileTimer = setTimeout(hideCardTooltip, 2200);
+      }
+      return;
+    }
+
+    hideCardTooltip();
+
+    if (['wild', 'wild+4', 'wild-give4'].includes(card.value)) {
+      playSound('click');
+      pendingWildIndex = index;
+      openColorModal({
+        forced: false,
+        contextMsg: card.value === 'wild-give4'
+          ? '你選擇了「萬用丟牌 ↑4」，請指定顏色並將 4 張牌丟給對手：'
+          : '你選擇了萬用牌，請指定場上的顏色：'
+      });
+    } else {
+      launchPlayerCardFlight(index, null);
+    }
+  }
+
+  function confirmWildColor(color) {
+    closeModal('colorModal');
+
+    if (isOnlineMatch) {
+      if (isForcedColorPick) {
+        isForcedColorPick = false;
+        socket.emit('submit_forced_color', { chosenColor: color });
+        return;
+      }
+      if (pendingWildIndex !== null) {
+        const idx = pendingWildIndex;
+        pendingWildIndex = null;
+        launchPlayerCardFlight(idx, color);
+      }
+      return;
+    }
+
+    if (isForcedColorPick && forcedWildContext) {
+      const { who, resolvedCard, myEpoch } = forcedWildContext;
+      isForcedColorPick = false;
+      forcedWildContext = null;
+      applyCardEffects(who, resolvedCard, color, myEpoch, true);
+      return;
+    }
+    if (pendingWildIndex !== null) {
+      const idx = pendingWildIndex;
+      pendingWildIndex = null;
+      launchPlayerCardFlight(idx, color);
+    }
+  }
+
+  function cancelWildColor() {
+    if (isForcedColorPick) return;
+    playSound('click');
+    pendingWildIndex = null;
+    closeModal('colorModal');
+  }
+
+  async function launchPlayerCardFlight(index, chosenColor) {
+    const myEpoch = gameEpoch;
+    const view = getViewState();
+    const card = view.meHand[index];
+    if (!card) return;
+
+    const handEl = document.getElementById('playerHand');
+    const cardDom = handEl.children[index];
+    const discardDom = document.getElementById('discardPile').firstElementChild || document.getElementById('discardPile');
+
+    if (isOnlineMatch) {
+      if (cardDom && discardDom) {
+        onlineFlightLock = true;
+        const startRect = cardDom.getBoundingClientRect();
+        const endRect = discardDom.getBoundingClientRect();
+        cardDom.style.opacity = '0';
+        playSound('swoosh');
+
+        socket.emit('play_card', { cardId: card.id, chosenColor }, (res) => {
+          if (res && !res.ok) {
+            onlineFlightLock = false;
+            render();
+          }
+        });
+
+        await animateFlyingCard({ startRect, endRect, card, duration: 310 });
+        if (myEpoch !== gameEpoch) return;
+        onlineFlightLock = false;
+        render();
+      } else {
+        socket.emit('play_card', { cardId: card.id, chosenColor });
+      }
+      return;
+    }
+
+    if (cardDom && discardDom) {
+      isAnimating = true;
+      const startRect = cardDom.getBoundingClientRect();
+      const endRect = discardDom.getBoundingClientRect();
+      cardDom.style.opacity = '0';
+      playSound('swoosh');
+
+      await animateFlyingCard({ startRect, endRect, card, duration: 330 });
+      if (myEpoch !== gameEpoch) return;
+      isAnimating = false;
+    }
+
+    executePlay('player', index, chosenColor);
+  }
+
+  async function handlePlayerDraw() {
+    const view = getViewState();
+    if (!view.isMyTurn || isGameOver || view.hasDrawnThisTurn || isAnimating || onlineFlightLock) return;
+
+    hideCardTooltip();
+    const myEpoch = gameEpoch;
+
+    if (isOnlineMatch) {
+      onlineFlightLock = true;
+      playSound('draw');
+      const startRect = document.getElementById('drawPile').getBoundingClientRect();
+      const endRect = getHandLandingRect('player');
+      socket.emit('draw_card');
+      await animateFlyingCard({ startRect, endRect, faceDown: true, duration: 300 });
+      if (myEpoch !== gameEpoch) return;
+      onlineFlightLock = false;
+      render();
+      return;
+    }
+
+    isAnimating = true;
+    playSound('draw');
+
+    const startRect = document.getElementById('drawPile').getBoundingClientRect();
+    const endRect = getHandLandingRect('player');
+
+    await animateFlyingCard({ startRect, endRect, faceDown: true, duration: 310 });
+    if (myEpoch !== gameEpoch) return;
+    isAnimating = false;
+
+    const drawn = drawCards('player', 1);
+    if (drawn.length === 0) {
+      playSound('click');
+      setStatus('牌堆已空，跳過回合！');
+      switchToBot(900);
+      return;
+    }
+
+    const card = drawn[0];
+    newlyEnteredIds.add(card.id);
+
+    if (isPlayableCard(card, currentColor, currentValue)) {
+      hasDrawnThisTurn = true;
+      drawnCardId = card.id;
+      setStatus(`你抽到了 ${describeCard(card)}！你可以直接打出它或按「跳過出牌」。`);
+      render();
+    } else {
+      setStatus(`你抽到了 ${describeCard(card)}（無法出牌），回合結束。`);
+      render();
+      switchToBot(900);
+    }
+  }
+
+  function handlePlayerPass() {
+    const view = getViewState();
+    if (!view.isMyTurn || !view.hasDrawnThisTurn || isGameOver || isAnimating || onlineFlightLock) return;
+    playSound('click');
+    hideCardTooltip();
+
+    if (isOnlineMatch) {
+      socket.emit('pass_turn');
+      return;
+    }
+
+    hasDrawnThisTurn = false;
+    drawnCardId = null;
+    setStatus('你選擇跳過出牌，輪到機器人。');
+    switchToBot(800);
+  }
+
+  function handleSayUno() {
+    if (isGameOver) return;
+    const view = getViewState();
+    if (view.meHand.length <= 2 && view.meHand.length > 0) {
+      if (isOnlineMatch) {
+        socket.emit('say_uno');
+        return;
+      }
+      playerSaidUno = true;
+      if (unoPenaltyTimer) {
+        clearTimeout(unoPenaltyTimer);
+        unoPenaltyTimer = null;
+      }
+      playSound('uno');
+      showCallout('UNO!', '#f1c40f');
+      setStatus('你大喊了 UNO！');
+      render();
+    }
+  }
+
+  // ==================== 單機版牌效執行 (Bot + 玩家) ====================
+  function rollRandomMysteryCard(originalCard) {
+    const pool = ['0','1','2','3','4','5','6','7','8','9','skip','reverse','+2','-2','trash2','give2'];
+    const colors = getActiveColors();
+
+    if (originalCard.value === '?') {
+      const randomVal = pool[Math.floor(Math.random() * pool.length)];
+      return { id: originalCard.id, color: originalCard.color, value: randomVal };
+    }
+
+    const roll = Math.random();
+    if (roll < 0.10) return { id: originalCard.id, color: 'wild', value: 'wild' };
+    if (roll < 0.20) return { id: originalCard.id, color: 'wild', value: 'wild+4' };
+    if (roll < 0.30) return { id: originalCard.id, color: 'wild', value: 'wild-give4' };
+    const randColor = colors[Math.floor(Math.random() * colors.length)];
+    const randVal = pool[Math.floor(Math.random() * pool.length)];
+    return { id: originalCard.id, color: randColor, value: randVal };
+  }
+
+  async function executePlay(who, cardIndex, chosenColor) {
+    const myEpoch = gameEpoch;
+    const hand = who === 'player' ? playerHand : botHand;
+    const card = hand.splice(cardIndex, 1)[0];
+    discardPile.push(card);
+
+    hasDrawnThisTurn = false;
+    drawnCardId = null;
+    shouldBounceDiscard = true;
+
+    if (hand.length === 0) {
+      if (card.color !== 'wild') currentColor = card.color;
+      else if (chosenColor) currentColor = chosenColor;
+      currentValue = card.value;
+      playSound('play');
+      render();
+      endSingleGame(who);
+      return;
+    }
+
+    if (card.value === '?' || card.value === 'wild?') {
+      isAnimating = true;
+      currentColor = card.color === 'wild' ? currentColor : card.color;
+      currentValue = card.value;
+      setStatus(`${who === 'player' ? '你' : '機器人'}打出了 ${describeCard(card)}，正在隨機變身中...`);
+      render();
+
+      const topDiscardEl = document.getElementById('discardPile').firstElementChild;
+      if (topDiscardEl) {
+        topDiscardEl.classList.remove('land-pop');
+        topDiscardEl.classList.add('mystery-spin');
+      }
+      playSound('mystery');
+      showCallout('? 隨機變身中...', '#f1c40f');
+
+      await sleep(600);
+      if (myEpoch !== gameEpoch) return;
+
+      const resolvedCard = rollRandomMysteryCard(card);
+      discardPile[discardPile.length - 1] = resolvedCard;
+      shouldBounceDiscard = true;
+
+      if (resolvedCard.color === 'wild') {
+        if (who === 'player') {
+          isAnimating = false;
+          render();
+          const callLabel = resolvedCard.value === 'wild' ? '變身：調色盤!'
+                          : resolvedCard.value === 'wild+4' ? '變身：王牌 +4!'
+                          : '變身：萬用 ↑4!';
+          showCallout(callLabel, '#ff9ff3');
+          setStatus(`你的 ? 牌變成了 ${describeCard(resolvedCard)}！請選擇顏色。`);
+          forcedWildContext = { who, resolvedCard, myEpoch };
+          openColorModal({
+            forced: true,
+            contextMsg: `你的萬用問號牌變身成了「${describeCard(resolvedCard)}」！請指定場上的顏色：`
+          });
+          return;
+        } else {
+          const botChosenColor = pickSmartBotColor();
+          isAnimating = false;
+          await applyCardEffects(who, resolvedCard, botChosenColor, myEpoch, true);
+          return;
+        }
+      } else {
+        isAnimating = false;
+        await applyCardEffects(who, resolvedCard, null, myEpoch, true);
+        return;
+      }
+    }
+
+    await applyCardEffects(who, card, chosenColor, myEpoch, false);
+  }
+
+  function pickRandomIndices(length, count) {
+    const all = Array.from({ length }, (_, i) => i);
+    const picked = [];
+    for (let i = 0; i < count; i++) {
+      const randPos = Math.floor(Math.random() * all.length);
+      picked.push(all.splice(randPos, 1)[0]);
+    }
+    return picked.sort((a, b) => b - a);
+  }
+
+  async function applyCardEffects(who, card, chosenColor, myEpoch, fromMystery = false) {
+    const hand = who === 'player' ? playerHand : botHand;
+    const opp = who === 'player' ? 'bot' : 'player';
+    const oppHand = opp === 'player' ? playerHand : botHand;
+    const whoName = who === 'player' ? '你' : '機器人';
+    const oppName = opp === 'player' ? '你' : '機器人';
+
+    const prevColor = currentColor;
+    currentColor = card.color === 'wild' ? chosenColor : card.color;
+    currentValue = card.value;
+    shouldBounceDiscard = true;
+
+    const mysteryPrefix = fromMystery ? `(? 變身為) ` : '';
+
+    if (card.value === '+2' || card.value === 'wild+4') {
+      playSound('attack');
+      triggerTableShake();
+      showCallout(card.value === '+2' ? `${mysteryPrefix}+2 攻擊!` : `${mysteryPrefix}王牌 +4!`, '#ff5252');
+    } else if (card.value === '-2') {
+      playSound('discard');
+      showCallout(`${mysteryPrefix}對手減牌 -2!`, '#1dd1a1');
+    } else if (card.value === 'trash2') {
+      playSound('discard');
+      showCallout(`${mysteryPrefix}🗑 丟棄 2 張牌!`, '#54a0ff');
+    } else if (card.value === 'give2' || card.value === 'wild-give4') {
+      playSound('give');
+      triggerTableShake();
+      showCallout(card.value === 'give2' ? `${mysteryPrefix}↑2 丟給對手!` : `${mysteryPrefix}↑4 丟給對手!`, '#ff9f43');
+    } else if (['skip', 'reverse', 'wild'].includes(card.value)) {
+      playSound('action');
+      if (card.value === 'skip') showCallout(`${mysteryPrefix}⊘ 跳過!`, '#f39c12');
+      else if (card.value === 'reverse') showCallout(`${mysteryPrefix}⇄ 迴轉!`, '#3498db');
+      else if (fromMystery) showCallout(`變身 ${describeCard(card, chosenColor)}`, COLOR_HEX[currentColor] || '#fff');
+    } else {
+      playSound('play');
+      if (fromMystery) showCallout(`變身 ${describeCard(card)}!`, COLOR_HEX[currentColor] || '#fff');
+    }
+
+    if (currentColor !== prevColor || card.color === 'wild') {
+      triggerColorRipple(currentColor);
+    }
+
+    // 1. 減牌 (-2) -> 移除對手手上 2 張
+    if (card.value === '-2' && oppHand.length > 0) {
+      isAnimating = true;
+      render();
+
+      const removeCount = Math.min(2, oppHand.length);
+      const pickedIndices = pickRandomIndices(oppHand.length, removeCount);
+      const oppHandEl = document.getElementById(opp === 'player' ? 'playerHand' : 'botHand');
+      const discardRect = document.getElementById('discardPile').getBoundingClientRect();
+
+      const flightPromises = [];
+      pickedIndices.forEach((idx, order) => {
+        const removedCard = oppHand[idx];
+        const dom = oppHandEl.children[idx];
+        if (dom) {
+          const startRect = dom.getBoundingClientRect();
+          dom.style.opacity = '0';
+          const p = sleep(order * 95).then(() => {
+            if (myEpoch !== gameEpoch) return;
+            playSound('swoosh');
+            return animateFlyingCard({
+              startRect,
+              endRect: discardRect,
+              card: removedCard,
+              flipReveal: opp === 'bot',
+              duration: 300
+            });
+          });
+          flightPromises.push(p);
+        }
+      });
+
+      await Promise.all(flightPromises);
+      if (myEpoch !== gameEpoch) return;
+
+      const removedCards = [];
+      for (const idx of pickedIndices) removedCards.push(oppHand.splice(idx, 1)[0]);
+      discardPile.splice(discardPile.length - 1, 0, ...removedCards);
+      isAnimating = false;
+
+      if (oppHand.length === 0) {
+        render();
+        endSingleGame(opp);
+        return;
+      }
+    }
+
+    // 2. 丟棄牌 (trash2) -> 丟棄自己手上 2 張
+    if (card.value === 'trash2' && hand.length > 0) {
+      isAnimating = true;
+      render();
+
+      const trashCount = Math.min(2, hand.length);
+      const pickedIndices = pickRandomIndices(hand.length, trashCount);
+      const casterHandEl = document.getElementById(who === 'player' ? 'playerHand' : 'botHand');
+      const discardRect = document.getElementById('discardPile').getBoundingClientRect();
+
+      const flightPromises = [];
+      pickedIndices.forEach((idx, order) => {
+        const trashedCard = hand[idx];
+        const dom = casterHandEl.children[idx];
+        if (dom) {
+          const startRect = dom.getBoundingClientRect();
+          dom.style.opacity = '0';
+          const p = sleep(order * 95).then(() => {
+            if (myEpoch !== gameEpoch) return;
+            playSound('swoosh');
+            return animateFlyingCard({
+              startRect,
+              endRect: discardRect,
+              card: trashedCard,
+              flipReveal: who === 'bot',
+              duration: 300
+            });
+          });
+          flightPromises.push(p);
+        }
+      });
+
+      await Promise.all(flightPromises);
+      if (myEpoch !== gameEpoch) return;
+
+      const trashedCards = [];
+      for (const idx of pickedIndices) trashedCards.push(hand.splice(idx, 1)[0]);
+      discardPile.splice(discardPile.length - 1, 0, ...trashedCards);
+      isAnimating = false;
+
+      if (hand.length === 0) {
+        render();
+        endSingleGame(who);
+        return;
+      }
+    }
+
+    // 3. 丟牌 (↑2 / 黑色↑4) -> 隨機將自己的牌丟給對手
+    if ((card.value === 'give2' || card.value === 'wild-give4') && hand.length > 0) {
+      isAnimating = true;
+      render();
+
+      const giveMax = card.value === 'wild-give4' ? 4 : 2;
+      const giveCount = Math.min(giveMax, hand.length);
+      const pickedIndices = pickRandomIndices(hand.length, giveCount);
+
+      const casterHandEl = document.getElementById(who === 'player' ? 'playerHand' : 'botHand');
+      const targetRect = getHandLandingRect(opp);
+
+      const flightPromises = [];
+      pickedIndices.forEach((idx, order) => {
+        const givenCard = hand[idx];
+        const dom = casterHandEl.children[idx];
+        if (dom) {
+          const startRect = dom.getBoundingClientRect();
+          dom.style.opacity = '0';
+          const p = sleep(order * 85).then(() => {
+            if (myEpoch !== gameEpoch) return;
+            playSound('swoosh');
+            return animateFlyingCard({
+              startRect,
+              endRect: { ...targetRect, left: targetRect.left + (order - giveCount / 2) * 10 },
+              card: givenCard,
+              flipReveal: who === 'bot',
+              duration: 320
+            });
+          });
+          flightPromises.push(p);
+        }
+      });
+
+      await Promise.all(flightPromises);
+      if (myEpoch !== gameEpoch) return;
+
+      for (const idx of pickedIndices) {
+        const movedCard = hand.splice(idx, 1)[0];
+        oppHand.push(movedCard);
+        if (opp === 'player') newlyEnteredIds.add(movedCard.id);
+      }
+
+      if (opp === 'player' && playerHand.length > 1) {
+        playerSaidUno = false;
+        clearTimeout(unoPenaltyTimer);
+        unoPenaltyTimer = null;
+      }
+
+      isAnimating = false;
+
+      if (hand.length === 0) {
+        render();
+        endSingleGame(who);
+        return;
+      }
+    }
+
+    if (hand.length === 0) {
+      render();
+      endSingleGame(who);
+      return;
+    }
+
+    if (playerHand.length === 1 && !playerSaidUno) {
+      startUnoPenaltyTimer();
+    }
+    if (botHand.length === 1 && (who === 'bot' || card.value === '-2')) {
+      setTimeout(() => {
+        if (!isGameOver && myEpoch === gameEpoch) {
+          playSound('uno');
+          showCallout('機器人 UNO!', '#ff9f43');
+        }
+      }, 220);
+    }
+
+    let nextTurn = opp;
+    let msg = `${whoName} 打出了 ${fromMystery ? '問號牌並變身成 ' : ''}${describeCard(card, chosenColor)}。`;
+    let extraDrawDelay = 0;
+
+    if (card.value === 'skip' || card.value === 'reverse') {
+      nextTurn = who;
+      msg = `${whoName} ${fromMystery ? '透過 ? 牌打出' : '打出'} ${describeCard(card, chosenColor)}！跳過對手回合，${whoName}繼續出牌！`;
+    } else if (card.value === '+2') {
+      drawCards(opp, 2);
+      animateMultiDraw(opp, 2);
+      extraDrawDelay = 350;
+      nextTurn = who;
+      msg = `${whoName} ${fromMystery ? '透過 ? 牌使用' : '使用'} +2！${oppName}抽 2 張牌並跳過回合！`;
+    } else if (card.value === 'wild+4') {
+      drawCards(opp, 4);
+      animateMultiDraw(opp, 4);
+      extraDrawDelay = 550;
+      nextTurn = who;
+      msg = `${whoName} ${fromMystery ? '透過 ? 牌使用' : '使用'} ${describeCard(card, chosenColor)}！${oppName}抽 4 張牌並跳過回合！`;
+    } else if (card.value === '-2') {
+      msg = `${whoName} ${fromMystery ? '透過 ? 牌打出' : '打出'} ${describeCard(card, chosenColor)}，讓${oppName}減少了手牌！輪到${oppName}。`;
+    } else if (card.value === 'trash2') {
+      msg = `${whoName} ${fromMystery ? '透過 ? 牌打出' : '打出'} ${describeCard(card, chosenColor)}，額外丟棄了 2 張牌進垃圾桶！輪到${oppName}。`;
+    } else if (card.value === 'give2' || card.value === 'wild-give4') {
+      const giveAmt = card.value === 'wild-give4' ? 4 : 2;
+      msg = `${whoName} ${fromMystery ? '透過 ? 牌打出' : '打出'} ${describeCard(card, chosenColor)}，把隨機 ${giveAmt} 張牌丟給了${oppName}！輪到${oppName}。`;
+    } else if (who === 'bot' && botHand.length === 1) {
+      msg = `機器人打出 ${describeCard(card, chosenColor)}，只剩 1 張牌並喊了 UNO！`;
+    }
+
+    turn = nextTurn;
+    setStatus(msg);
+    render();
+
+    if (turn === 'bot' && !isGameOver) {
+      const unoBuffer = (playerHand.length === 1 && !playerSaidUno) ? 2400 : 950;
+      botTimer = setTimeout(botTurn, Math.max(unoBuffer, 700 + extraDrawDelay));
+    }
+  }
+
+  function startUnoPenaltyTimer() {
+    clearTimeout(unoPenaltyTimer);
+    unoPenaltyTimer = setTimeout(() => {
+      if (!isGameOver && playerHand.length === 1 && !playerSaidUno) {
+        drawCards('player', 2);
+        animateMultiDraw('player', 2);
+        playSound('penalty');
+        triggerTableShake();
+        showCallout('忘記喊 UNO! +2', '#e74c3c');
+        setStatus('⚠️ 你忘記喊 UNO！被機器人抓包，罰抽 2 張牌！');
+        render();
+      }
+      unoPenaltyTimer = null;
+    }, 2500);
+  }
+
+  function switchToBot(delay) {
+    turn = 'bot';
+    render();
+    botTimer = setTimeout(botTurn, delay);
+  }
+
+  async function botTurn() {
+    if (turn !== 'bot' || isGameOver || isAnimating || isOnlineMatch) return;
+    const myEpoch = gameEpoch;
+
+    const playableIndices = [];
+    botHand.forEach((card, idx) => {
+      if (isPlayableCard(card, currentColor, currentValue)) playableIndices.push(idx);
+    });
+
+    if (playableIndices.length > 0) {
+      const chosenIdx = pickSmartBotCard(playableIndices);
+      const card = botHand[chosenIdx];
+      const chosenColor = ['wild', 'wild+4', 'wild-give4'].includes(card.value) ? pickSmartBotColor() : null;
+
+      await launchBotCardFlight(chosenIdx, card, myEpoch);
+      if (myEpoch !== gameEpoch || isGameOver) return;
+
+      await executePlay('bot', chosenIdx, chosenColor);
+    } else {
+      setStatus('機器人沒有牌可出，抽了一張牌...');
+      playSound('draw');
+      const startRect = document.getElementById('drawPile').getBoundingClientRect();
+      const endRect = getHandLandingRect('bot');
+
+      isAnimating = true;
+      await animateFlyingCard({ startRect, endRect, faceDown: true, duration: 340 });
+      if (myEpoch !== gameEpoch || isGameOver) return;
+      isAnimating = false;
+
+      const drawn = drawCards('bot', 1);
+      if (drawn.length === 0) {
+        setStatus('牌堆已空，機器人跳過回合，輪到你！');
+        turn = 'player';
+        render();
+        return;
+      }
+
+      const newCard = drawn[0];
+      render();
+
+      botTimer = setTimeout(async () => {
+        if (myEpoch !== gameEpoch || isGameOver) return;
+        if (isPlayableCard(newCard, currentColor, currentValue)) {
+          const idx = botHand.length - 1;
+          const chosenColor = ['wild', 'wild+4', 'wild-give4'].includes(newCard.value) ? pickSmartBotColor() : null;
+          await launchBotCardFlight(idx, newCard, myEpoch);
+          if (myEpoch !== gameEpoch || isGameOver) return;
+          await executePlay('bot', idx, chosenColor);
+        } else {
+          setStatus('機器人抽到的牌無法使用，輪到你出牌！');
+          turn = 'player';
+          render();
+        }
+      }, 650);
+    }
+  }
+
+  async function launchBotCardFlight(chosenIdx, card, myEpoch) {
+    const botHandEl = document.getElementById('botHand');
+    const cardBackDom = botHandEl.children[chosenIdx] || botHandEl;
+    const discardDom = document.getElementById('discardPile').firstElementChild || document.getElementById('discardPile');
+
+    if (cardBackDom && discardDom) {
+      isAnimating = true;
+      const startRect = cardBackDom.getBoundingClientRect();
+      const endRect = discardDom.getBoundingClientRect();
+      if (botHandEl.children[chosenIdx]) botHandEl.children[chosenIdx].style.opacity = '0';
+      playSound('swoosh');
+
+      await animateFlyingCard({ startRect, endRect, card, flipReveal: true, duration: 420 });
+      if (myEpoch !== gameEpoch) return;
+      isAnimating = false;
+    }
+  }
+
+  function pickSmartBotCard(playableIndices) {
+    const instantWin = playableIndices.find(i =>
+      ((botHand[i].value === 'trash2' || botHand[i].value === 'give2') && botHand.length <= 3) ||
+      (botHand[i].value === 'wild-give4' && botHand.length <= 5)
+    );
+    if (instantWin !== undefined) return instantWin;
+
+    if (playerHand.length <= 2) {
+      const attack = playableIndices.find(i => ['wild+4', 'wild-give4', '+2', 'give2', 'skip', 'reverse'].includes(botHand[i].value));
+      if (attack !== undefined) return attack;
+    }
+
+    const nonWildsNoMinus = playableIndices.filter(i => botHand[i].color !== 'wild' && botHand[i].value !== '-2');
+    if (nonWildsNoMinus.length > 0) {
+      const action = nonWildsNoMinus.find(i => ['trash2', 'give2', '+2', 'skip', 'reverse', '?'].includes(botHand[i].value));
+      if (action !== undefined) return action;
+      return nonWildsNoMinus[Math.floor(Math.random() * nonWildsNoMinus.length)];
+    }
+
+    const wildGive4 = playableIndices.find(i => botHand[i].value === 'wild-give4');
+    if (wildGive4 !== undefined) return wildGive4;
+
+    const wildQ = playableIndices.find(i => botHand[i].value === 'wild?');
+    if (wildQ !== undefined) return wildQ;
+
+    const normalWild = playableIndices.find(i => botHand[i].value === 'wild');
+    if (normalWild !== undefined) return normalWild;
+
+    const wildPlus4 = playableIndices.find(i => botHand[i].value === 'wild+4');
+    if (wildPlus4 !== undefined) return wildPlus4;
+
+    return playableIndices[0];
+  }
+
+  function pickSmartBotColor() {
+    const colors = getActiveColors();
+    const counts = {};
+    for (const col of colors) counts[col] = 0;
+    for (const c of botHand) {
+      if (c.color !== 'wild' && counts[c.color] !== undefined) counts[c.color]++;
+    }
+    let bestColor = colors[Math.floor(Math.random() * colors.length)];
+    let maxCount = -1;
+    for (const color of colors) {
+      if (counts[color] > maxCount) {
+        maxCount = counts[color];
+        bestColor = color;
+      }
+    }
+    return bestColor;
+  }
+
+  function endSingleGame(winner) {
+    isGameOver = true;
+    isAnimating = false;
+    clearTimeout(unoPenaltyTimer);
+    clearTimeout(botTimer);
+    hideCardTooltip();
+
+    const titleEl = document.getElementById('winnerTitle');
+    const descEl = document.getElementById('winnerDesc');
+    document.getElementById('gameOverSecBtn').textContent = '回主畫面';
+    document.getElementById('gameOverPriBtn').textContent = '再玩一局';
+
+    if (winner === 'player') {
+      playSound('win');
+      titleEl.textContent = '🎉 恭喜你贏了！';
+      descEl.textContent = `你成功出完所有手牌！機器人手上還剩 ${botHand.length} 張牌。`;
+    } else {
+      playSound('lose');
+      titleEl.textContent = '🤖 機器人獲勝！';
+      descEl.textContent = `機器人率先出完手牌，你手上還剩 ${playerHand.length} 張牌，再接再厲！`;
+    }
+    setTimeout(() => openModal('gameOverModal'), 350);
+  }
+
+  // ==================== 離開對戰 / 勝負視窗按鈕 ====================
+  function handleLeaveGameToMenu() {
+    playSound('click');
+    gameEpoch++;
+    clearTimeout(unoPenaltyTimer);
+    clearTimeout(botTimer);
+    unoPenaltyTimer = null;
+    isAnimating = false;
+    isOnlineDealing = false;
+    onlineFlightLock = false;
+    pendingWildIndex = null;
+    isForcedColorPick = false;
+    forcedWildContext = null;
+
+    if (isOnlineMatch && socket && socket.connected) {
+      socket.emit('leave_room');
+    }
+    isOnlineMatch = false;
+
+    hideCardTooltip();
+    closeModal('colorModal');
+    closeModal('gameOverModal');
+    document.getElementById('fxLayer').innerHTML = '';
+    showScreen('mainMenu');
+  }
+
+  function handleGameOverSecondary() {
+    closeModal('gameOverModal');
+    handleLeaveGameToMenu();
+  }
+
+  function handleGameOverPrimary() {
+    closeModal('gameOverModal');
+    if (isOnlineMatch) {
+      isOnlineMatch = false;
+      enterLobby();
+    } else {
+      initSingleGame(true);
+    }
+  }
+
+  // ==================== 畫面渲染 ====================
+  function setStatus(text) {
+    document.getElementById('statusBanner').textContent = text;
+  }
+
+  function createCardElement(card) {
+    const el = document.createElement('div');
+    el.className = `card ${card.color}`;
+
+    let cornerHTML;
+    let centerHTML;
+
+    if (card.value === 'trash2') {
+      cornerHTML = `<span class="trash-corner-wrap">${TRASH_SVG_SM}-2</span>`;
+      centerHTML = `<span class="trash-center-wrap">${TRASH_SVG}<span class="trash-num">-2</span></span>`;
+    } else {
+      const sym = formatSymbol(card.value);
+      const formatted = (card.value === '6' || card.value === '9') ? `<u>${sym}</u>` : sym;
+      cornerHTML = formatted;
+      centerHTML = formatted;
+    }
+
+    const compactClass = isCompactSymbol(card.value) ? ' compact' : '';
+
+    el.innerHTML = `
+      <span class="card-corner top-left">${cornerHTML}</span>
+      <div class="card-oval">
+        <span class="card-center-text${compactClass}">${centerHTML}</span>
+      </div>
+      <span class="card-corner bottom-right">${cornerHTML}</span>
+    `;
+    return el;
+  }
+
+  function render() {
+    hideCardTooltip();
+    const view = getViewState();
+
+    document.getElementById('botCount').textContent = `${view.oppCount} 張`;
+    document.getElementById('playerCount').textContent = `${view.meHand.length} 張`;
+
+    document.getElementById('botBadge').classList.toggle('active-turn', !view.isMyTurn && !isGameOver && !isAnimating && !isOnlineDealing);
+    document.getElementById('playerBadge').classList.toggle('active-turn', view.isMyTurn && !isGameOver && !isAnimating && !isOnlineDealing);
+
+    const botHandEl = document.getElementById('botHand');
+    botHandEl.innerHTML = '';
+    for (let i = 0; i < view.oppCount; i++) {
+      const back = document.createElement('div');
+      back.className = 'card-back';
+      botHandEl.appendChild(back);
+    }
+
+    const drawPileEl = document.getElementById('drawPile');
+    const canDraw = (view.isMyTurn && !isGameOver && !view.hasDrawnThisTurn && !isAnimating && !onlineFlightLock);
+    drawPileEl.classList.toggle('clickable', canDraw);
+    document.getElementById('deckCountLabel').textContent = `抽牌堆 (${view.deckCount})`;
+
+    const discardEl = document.getElementById('discardPile');
+    discardEl.innerHTML = '';
+    if (view.topDiscard) {
+      const topCardEl = createCardElement(view.topDiscard);
+      if (shouldBounceDiscard) {
+        topCardEl.classList.add('land-pop');
+        shouldBounceDiscard = false;
+      }
+      discardEl.appendChild(topCardEl);
+    } else {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'discard-placeholder';
+      discardEl.appendChild(placeholder);
+    }
+
+    const colorDot = document.getElementById('colorDot');
+    colorDot.style.backgroundColor = COLOR_HEX[view.currentColor] || 'rgba(255,255,255,0.2)';
+    document.getElementById('colorNameLabel').textContent = view.currentColor ? `目前：${COLOR_NAMES[view.currentColor]}` : '目前顏色';
+
+    const playerHandEl = document.getElementById('playerHand');
+    playerHandEl.innerHTML = '';
+    view.meHand.forEach((card, index) => {
+      const cardEl = createCardElement(card);
+      if (newlyEnteredIds.has(card.id)) {
+        cardEl.classList.add('card-enter');
+      }
+
+      const validTurn = (view.isMyTurn && !isGameOver && !isAnimating && !onlineFlightLock);
+      const canPlayThis = validTurn &&
+        isPlayableCard(card, view.currentColor, view.currentValue) &&
+        (!view.hasDrawnThisTurn || card.id === view.drawnCardId);
+
+      if (canPlayThis) cardEl.classList.add('playable');
+      else cardEl.classList.add('unplayable');
+
+      cardEl.onclick = () => handlePlayerCardClick(index, cardEl);
+
+      cardEl.onmouseenter = () => {
+        if (!isAnimating) playSound('hover');
+        if (SPECIAL_CARD_INFO[card.value]) showCardTooltip(card, cardEl);
+      };
+
+      cardEl.onmouseleave = () => hideCardTooltip();
+
+      playerHandEl.appendChild(cardEl);
+    });
+    newlyEnteredIds.clear();
+
+    const passBtn = document.getElementById('passBtn');
+    passBtn.style.display = (view.isMyTurn && view.hasDrawnThisTurn && !isGameOver && !isAnimating) ? 'inline-block' : 'none';
+
+    const unoBtn = document.getElementById('unoBtn');
+    const canSayUno = (!isGameOver && !isAnimating && !isOnlineDealing && view.meHand.length <= 2 && view.meHand.length > 0 && !view.meSaidUno);
+    unoBtn.disabled = !canSayUno;
+    unoBtn.classList.toggle('urgent', !isGameOver && !isOnlineDealing && view.meHand.length === 1 && !view.meSaidUno);
+    unoBtn.textContent = view.meSaidUno ? '已喊 UNO!' : '喊 UNO!';
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.add('show');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+  }
+</script>
+</body>
+</html>
