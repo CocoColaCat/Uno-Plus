@@ -1168,7 +1168,6 @@
   .manual-list li { margin-bottom: 5px; }
   .manual-list li:last-child { margin-bottom: 0; }
 
-  /* 響應式調整 */
   @media (max-width: 720px) {
     .lobby-grid { grid-template-columns: 1fr; }
     .avatar-grid { grid-template-columns: repeat(4, 1fr); }
@@ -1256,7 +1255,6 @@
       <p>設定你的對戰頭像與暱稱</p>
     </div>
 
-    <!-- 若本機有上次儲存的紀錄時顯示 -->
     <div id="savedProfileBox" class="saved-profile-box" style="display:none;">
       <div class="saved-profile-info">
         <div id="savedAvatarPreview" class="avatar-circle">😎</div>
@@ -1729,6 +1727,7 @@
     };
   }
 
+  // 含超時保底與 oncancel 保護，確保動畫鎖定永不卡死
   function animateFlyingCard({ startRect, endRect, card = null, faceDown = false, flipReveal = false, duration = 340 }) {
     return new Promise((resolve) => {
       const fxLayer = document.getElementById('fxLayer');
@@ -1772,27 +1771,40 @@
       const rotYStart = flipReveal ? 180 : 0;
       const rotYMid = flipReveal ? 65 : 0;
 
-      const anim = wrapper.animate([
-        {
-          transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scaleX}, ${scaleY}) rotate(0deg) rotateY(${rotYStart}deg)`
-        },
-        {
-          offset: 0.45,
-          transform: `translate3d(${dx * 0.45}px, ${dy * 0.45 - 26}px, 0) scale(${((scaleX + 1) / 2) * 1.13}, ${((scaleY + 1) / 2) * 1.13}) rotate(${randRotEnd * 0.5}deg) rotateY(${rotYMid}deg)`
-        },
-        {
-          transform: `translate3d(0px, 0px, 0) scale(1, 1) rotate(${randRotEnd}deg) rotateY(0deg)`
-        }
-      ], {
-        duration,
-        easing: 'cubic-bezier(0.22, 0.85, 0.36, 1)',
-        fill: 'forwards'
-      });
-
-      anim.onfinish = () => {
-        wrapper.remove();
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(safetyTimer);
+        if (wrapper.parentNode) wrapper.remove();
         resolve();
       };
+
+      const safetyTimer = setTimeout(done, duration + 140);
+
+      try {
+        const anim = wrapper.animate([
+          {
+            transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scaleX}, ${scaleY}) rotate(0deg) rotateY(${rotYStart}deg)`
+          },
+          {
+            offset: 0.45,
+            transform: `translate3d(${dx * 0.45}px, ${dy * 0.45 - 26}px, 0) scale(${((scaleX + 1) / 2) * 1.13}, ${((scaleY + 1) / 2) * 1.13}) rotate(${randRotEnd * 0.5}deg) rotateY(${rotYMid}deg)`
+          },
+          {
+            transform: `translate3d(0px, 0px, 0) scale(1, 1) rotate(${randRotEnd}deg) rotateY(0deg)`
+          }
+        ], {
+          duration,
+          easing: 'cubic-bezier(0.22, 0.85, 0.36, 1)',
+          fill: 'forwards'
+        });
+
+        anim.onfinish = done;
+        anim.oncancel = done;
+      } catch (_) {
+        done();
+      }
     });
   }
 
@@ -1948,7 +1960,6 @@
 
   function openMultiplayerEntry() {
     playSound('click');
-    // 預先喚醒 Render 伺服器
     fetch(`${SERVER_URL}/health`).catch(() => {});
 
     const saved = loadSavedProfile();
@@ -2056,6 +2067,11 @@
         isWaitingRoom = false;
         showScreen('lobbyMenu');
         document.getElementById('lobbyError').textContent = '與伺服器斷線，請重新連線。';
+      } else if (isOnlineMatch && !isGameOver) {
+        isAnimating = false;
+        isOnlineDealing = false;
+        onlineFlightLock = false;
+        setStatus('⚠️ 與伺服器連線已中斷，請返回大廳重新連線。');
       }
     });
 
@@ -2199,17 +2215,32 @@
   let onlineTopDiscardOverride = null;
   let isOnlineDealing = false;
   let onlineFlightLock = false;
+  let isMysterySpinning = false;
 
   async function handleOnlineMatchStarted(data) {
     gameEpoch++;
     const myEpoch = gameEpoch;
 
+    // 完整重置所有遊戲狀態（修復第二局殘留 Bug）
+    clearTimeout(unoPenaltyTimer);
+    clearTimeout(botTimer);
+    unoPenaltyTimer = null;
+
     isOnlineMatch = true;
+    isGameOver = false;
     isWaitingRoom = false;
     isAnimating = true;
     isOnlineDealing = true;
     onlineFlightLock = false;
+    isMysterySpinning = false;
     shouldBounceDiscard = false;
+    hasDrawnThisTurn = false;
+    drawnCardId = null;
+    pendingWildIndex = null;
+    isForcedColorPick = false;
+    forcedWildContext = null;
+    playerSaidUno = false;
+
     newlyEnteredIds.clear();
     onlineState = null;
     onlineMyVisualHand = [];
@@ -2231,18 +2262,17 @@
     render();
 
     playSound('shuffle');
-    await sleep(180);
+    await sleep(140);
     if (myEpoch !== gameEpoch) return;
 
     const drawPileEl = document.getElementById('drawPile');
     const dealCount = data.dealCount;
-    const staggerMs = data.mode === 'plus' ? 45 : 75;
-    const flightMs = data.mode === 'plus' ? 140 : 185;
+    const staggerMs = data.mode === 'plus' ? 34 : 60;
+    const flightMs = data.mode === 'plus' ? 120 : 170;
 
     for (let i = 0; i < dealCount; i++) {
       if (myEpoch !== gameEpoch) return;
 
-      // 飛向玩家
       const pStart = drawPileEl.getBoundingClientRect();
       const pEnd = getHandLandingRect('player');
       playSound('draw');
@@ -2260,7 +2290,6 @@
       await sleep(staggerMs);
       if (myEpoch !== gameEpoch) return;
 
-      // 飛向對手
       const bStart = drawPileEl.getBoundingClientRect();
       const bEnd = getHandLandingRect('bot');
       playSound('draw');
@@ -2274,10 +2303,9 @@
       await sleep(staggerMs);
     }
 
-    await sleep(flightMs + 40);
+    await sleep(flightMs + 20);
     if (myEpoch !== gameEpoch) return;
 
-    // 翻開起始底牌
     if (onlineState && onlineState.topDiscard) {
       const startRect = drawPileEl.getBoundingClientRect();
       const discardRect = document.getElementById('discardPile').getBoundingClientRect();
@@ -2287,7 +2315,7 @@
         endRect: discardRect,
         card: onlineState.topDiscard,
         flipReveal: true,
-        duration: 320
+        duration: 280
       });
       if (myEpoch !== gameEpoch) return;
       playSound('play');
@@ -2298,27 +2326,27 @@
     isAnimating = false;
     shouldBounceDiscard = true;
     render();
-    if (onlineState) {
-      setStatus(onlineState.isMyTurn ? '發牌完成！輪到你出牌。' : `發牌完成！等待 ${onlineState.opponent.nickname} 出牌...`);
+  }
+
+  function syncOnlineStatusBanner() {
+    if (!isOnlineMatch || isGameOver || isOnlineDealing || isMysterySpinning || !onlineState) return;
+    if (onlineState.status !== 'playing') return;
+
+    if (onlineState.awaitingForcedColor) {
+      setStatus('請選擇萬用牌變身後的顏色！');
+    } else if (onlineState.isMyTurn) {
+      setStatus(onlineState.hasDrawnThisTurn
+        ? '抽到的牌可以使用！可直接打出或按「跳過出牌」。'
+        : '輪到你出牌！');
+    } else if (onlineState.opponent) {
+      setStatus(`等待 ${onlineState.opponent.nickname} 出牌...`);
     }
   }
 
   function handleOnlineGameState(state) {
     onlineState = state;
     if (isOnlineDealing || onlineFlightLock) return;
-
     render();
-    if (state.status === 'playing' && !state.awaitingForcedColor) {
-      if (state.isMyTurn) {
-        if (state.hasDrawnThisTurn) {
-          setStatus('抽到的牌可以使用！可直接打出或按「跳過出牌」。');
-        } else {
-          setStatus('輪到你出牌！');
-        }
-      } else if (state.opponent) {
-        setStatus(`等待 ${state.opponent.nickname} 出牌...`);
-      }
-    }
   }
 
   async function handleOnlineGameEvent(evt) {
@@ -2338,7 +2366,7 @@
             const endRect = discardDom.getBoundingClientRect();
             if (botHandEl.children[midIdx]) botHandEl.children[midIdx].style.opacity = '0';
             playSound('swoosh');
-            await animateFlyingCard({ startRect, endRect, card: evt.card, flipReveal: true, duration: 330 });
+            await animateFlyingCard({ startRect, endRect, card: evt.card, flipReveal: true, duration: 310 });
             if (myEpoch !== gameEpoch) return;
           }
           onlineTopDiscardOverride = evt.card;
@@ -2348,6 +2376,7 @@
         break;
       }
       case 'mystery_start': {
+        isMysterySpinning = true;
         const topEl = document.getElementById('discardPile').firstElementChild;
         if (topEl) {
           topEl.classList.remove('land-pop');
@@ -2456,6 +2485,7 @@
         break;
       }
       case 'card_resolved': {
+        isMysterySpinning = false;
         onlineTopDiscardOverride = null;
         shouldBounceDiscard = true;
         const c = evt.card;
@@ -2483,7 +2513,9 @@
       case 'game_over': {
         isGameOver = true;
         isAnimating = false;
+        isOnlineDealing = false;
         onlineFlightLock = false;
+        isMysterySpinning = false;
         hideCardTooltip();
         closeModal('colorModal');
 
@@ -2510,6 +2542,7 @@
   }
 
   function handleOnlineForcedColorRequest(data) {
+    isMysterySpinning = false;
     const c = data.resolvedCard;
     const callLabel = c.value === 'wild' ? '變身：調色盤!'
                     : c.value === 'wild+4' ? '變身：王牌 +4!'
@@ -2592,6 +2625,9 @@
     clearTimeout(botTimer);
     unoPenaltyTimer = null;
     isAnimating = true;
+    onlineFlightLock = false;
+    isOnlineDealing = false;
+    isMysterySpinning = false;
     shouldBounceDiscard = false;
     newlyEnteredIds.clear();
 
@@ -2906,6 +2942,7 @@
     const discardDom = document.getElementById('discardPile').firstElementChild || document.getElementById('discardPile');
 
     if (isOnlineMatch) {
+      if (!socket || !socket.connected) return;
       if (cardDom && discardDom) {
         onlineFlightLock = true;
         const startRect = cardDom.getBoundingClientRect();
@@ -2953,11 +2990,17 @@
     const myEpoch = gameEpoch;
 
     if (isOnlineMatch) {
+      if (!socket || !socket.connected) return;
       onlineFlightLock = true;
       playSound('draw');
       const startRect = document.getElementById('drawPile').getBoundingClientRect();
       const endRect = getHandLandingRect('player');
-      socket.emit('draw_card');
+      socket.emit('draw_card', (res) => {
+        if (res && !res.ok) {
+          onlineFlightLock = false;
+          render();
+        }
+      });
       await animateFlyingCard({ startRect, endRect, faceDown: true, duration: 300 });
       if (myEpoch !== gameEpoch) return;
       onlineFlightLock = false;
@@ -3005,7 +3048,7 @@
     hideCardTooltip();
 
     if (isOnlineMatch) {
-      socket.emit('pass_turn');
+      if (socket && socket.connected) socket.emit('pass_turn');
       return;
     }
 
@@ -3020,7 +3063,7 @@
     const view = getViewState();
     if (view.meHand.length <= 2 && view.meHand.length > 0) {
       if (isOnlineMatch) {
-        socket.emit('say_uno');
+        if (socket && socket.connected) socket.emit('say_uno');
         return;
       }
       playerSaidUno = true;
@@ -3179,7 +3222,6 @@
       triggerColorRipple(currentColor);
     }
 
-    // 1. 減牌 (-2) -> 移除對手手上 2 張
     if (card.value === '-2' && oppHand.length > 0) {
       isAnimating = true;
       render();
@@ -3226,7 +3268,6 @@
       }
     }
 
-    // 2. 丟棄牌 (trash2) -> 丟棄自己手上 2 張
     if (card.value === 'trash2' && hand.length > 0) {
       isAnimating = true;
       render();
@@ -3273,7 +3314,6 @@
       }
     }
 
-    // 3. 丟牌 (↑2 / 黑色↑4) -> 隨機將自己的牌丟給對手
     if ((card.value === 'give2' || card.value === 'wild-give4') && hand.length > 0) {
       isAnimating = true;
       render();
@@ -3572,9 +3612,11 @@
     isAnimating = false;
     isOnlineDealing = false;
     onlineFlightLock = false;
+    isMysterySpinning = false;
     pendingWildIndex = null;
     isForcedColorPick = false;
     forcedWildContext = null;
+    isGameOver = false;
 
     if (isOnlineMatch && socket && socket.connected) {
       socket.emit('leave_room');
@@ -3597,6 +3639,7 @@
     closeModal('gameOverModal');
     if (isOnlineMatch) {
       isOnlineMatch = false;
+      isGameOver = false;
       enterLobby();
     } else {
       initSingleGame(true);
@@ -3640,6 +3683,11 @@
   function render() {
     hideCardTooltip();
     const view = getViewState();
+
+    // 連線模式下每次 render 同步最新狀態列
+    if (isOnlineMatch) {
+      syncOnlineStatusBanner();
+    }
 
     document.getElementById('botCount').textContent = `${view.oppCount} 張`;
     document.getElementById('playerCount').textContent = `${view.meHand.length} 張`;
