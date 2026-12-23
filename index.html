@@ -15,9 +15,12 @@
     --blue: #2980b9;
     --purple: #8e44ad;
     --wild: #2c3e50;
-    --bg-dark: #0f2027;
-    --bg-mid: #203a43;
-    --bg-light: #2c5364;
+    --bg-dark: #071712;
+    --bg-mid: #0f2d22;
+    --bg-light: #194836;
+    --xmas-gold: #ffd86b;
+    --xmas-crimson: #c0392b;
+    --xmas-pine: #143d2d;
   }
 
   * {
@@ -29,12 +32,98 @@
   body {
     margin: 0;
     font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
-    background: radial-gradient(circle at center, var(--bg-light), var(--bg-mid), var(--bg-dark));
+    background:
+      radial-gradient(circle at 18% 15%, rgba(231, 76, 60, 0.22) 0%, transparent 40%),
+      radial-gradient(circle at 82% 18%, rgba(241, 196, 15, 0.16) 0%, transparent 38%),
+      radial-gradient(circle at center, var(--bg-light), var(--bg-mid), var(--bg-dark));
     color: #fff;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ==================== 聖誕下雪與節慶特效層 ==================== */
+  #snowCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 880;
+  }
+
+  .xmas-lights {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 24px;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 885;
+    padding: 0 6px;
+    overflow: hidden;
+  }
+
+  .xmas-lights::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: -2%;
+    right: -2%;
+    height: 18px;
+    border-bottom: 2px solid rgba(22, 60, 42, 0.9);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+
+  .xmas-bulb {
+    position: relative;
+    width: 10px;
+    height: 14px;
+    margin-top: 5px;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: var(--bulb-color, #ff4d4d);
+    box-shadow: 0 0 10px var(--bulb-color, #ff4d4d), 0 0 18px var(--bulb-color, #ff4d4d);
+    animation: xmasTwinkle 2.2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  .xmas-bulb::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 2px;
+    width: 6px;
+    height: 4px;
+    background: #1d3528;
+    border-radius: 2px 2px 0 0;
+  }
+
+  @keyframes xmasTwinkle {
+    0%, 100% { opacity: 1; filter: brightness(1.18); transform: scale(1); }
+    50% { opacity: 0.48; filter: brightness(0.8); transform: scale(0.92); }
+  }
+
+  .xmas-garland-glow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 879;
+    box-shadow: inset 0 0 90px rgba(192, 57, 43, 0.14), inset 0 0 36px rgba(255, 255, 255, 0.06);
+  }
+
+  .xmas-sparkle {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1.15rem;
+    z-index: 940;
+    text-shadow: 0 0 10px rgba(255, 216, 107, 0.9);
+    will-change: transform, opacity;
   }
 
   /* ==================== 全螢幕選單共用 ==================== */
@@ -45,8 +134,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    background: radial-gradient(circle at center, #2c5364 0%, #1b313a 55%, #0c171c 100%);
+    padding: 28px 20px 20px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(192, 57, 43, 0.28) 0%, transparent 42%),
+      radial-gradient(circle at 80% 18%, rgba(241, 196, 15, 0.18) 0%, transparent 40%),
+      radial-gradient(circle at bottom, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
+      radial-gradient(circle at center, #1b4d38 0%, #0f2c21 55%, #06140f 100%);
     z-index: 500;
     text-align: center;
     animation: fadeIn 0.3s ease-out;
@@ -73,6 +166,17 @@
     justify-content: center;
   }
 
+  .menu-cards-showcase::before {
+    content: "";
+    position: absolute;
+    width: 220px;
+    height: 110px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 216, 107, 0.32), rgba(231, 76, 60, 0.18), transparent 72%);
+    filter: blur(10px);
+    z-index: 0;
+  }
+
   .menu-mini-card {
     position: absolute;
     width: 68px;
@@ -86,8 +190,9 @@
     font-size: 1.6rem;
     font-weight: 900;
     color: #fff;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 12px rgba(255, 216, 107, 0.22);
     transition: transform 0.3s ease;
+    z-index: 1;
   }
 
   .menu-mini-card.c1 { background: var(--red); transform: translateX(-82px) rotate(-26deg) translateY(16px); }
@@ -105,17 +210,24 @@
     font-weight: 900;
     margin: 0;
     letter-spacing: 4px;
-    background: linear-gradient(90deg, #ff6b6b, #ff9f43, #feca57, #1dd1a1, #54a0ff, #be2edd);
+    background: linear-gradient(90deg, #ff6b6b, #ffd86b, #ffffff, #2ecc71, #ff6b6b, #ffd86b);
+    background-size: 200% auto;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 4px 14px rgba(255, 216, 107, 0.35));
+    animation: xmasTitleShimmer 6s linear infinite;
+  }
+
+  @keyframes xmasTitleShimmer {
+    to { background-position: 200% center; }
   }
 
   .menu-subtitle {
     margin: 8px 0 26px;
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(255, 245, 224, 0.88);
     font-size: 1.02rem;
     letter-spacing: 1px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
   }
 
   .menu-actions {
@@ -130,25 +242,29 @@
     padding: 15px 24px;
     font-size: 1.15rem;
     border-radius: 30px;
-    border: 2px solid rgba(255, 255, 255, 0.28);
+    border: 2px solid rgba(255, 216, 107, 0.55);
     color: #fff;
     font-weight: 900;
     letter-spacing: 1px;
     cursor: pointer;
-    transition: transform 0.18s, filter 0.18s;
+    transition: transform 0.18s, filter 0.18s, box-shadow 0.18s;
   }
 
   .btn-hero.single {
-    background: linear-gradient(135deg, #f39c12, #e74c3c);
-    box-shadow: 0 8px 22px rgba(231, 76, 60, 0.42);
+    background: linear-gradient(135deg, #c0392b, #e74c3c, #d4ac0d);
+    box-shadow: 0 8px 22px rgba(192, 57, 43, 0.48), inset 0 1px 0 rgba(255,255,255,0.3);
   }
 
   .btn-hero.online {
-    background: linear-gradient(135deg, #2980b9, #8e44ad);
-    box-shadow: 0 8px 22px rgba(142, 68, 173, 0.42);
+    background: linear-gradient(135deg, #1e8449, #27ae60, #1f618d);
+    box-shadow: 0 8px 22px rgba(30, 132, 73, 0.48), inset 0 1px 0 rgba(255,255,255,0.3);
   }
 
-  .btn-hero:hover { transform: translateY(-3px) scale(1.02); filter: brightness(1.1); }
+  .btn-hero:hover {
+    transform: translateY(-3px) scale(1.02);
+    filter: brightness(1.1);
+    box-shadow: 0 10px 26px rgba(255, 216, 107, 0.35);
+  }
   .btn-hero:active { transform: scale(0.97); }
 
   .menu-sub-btns {
@@ -164,13 +280,14 @@
 
   /* 面板卡片容器 */
   .panel-card {
-    background: rgba(18, 28, 34, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    position: relative;
+    background: linear-gradient(165deg, rgba(16, 44, 33, 0.92), rgba(10, 25, 20, 0.94));
+    border: 1.5px solid rgba(255, 216, 107, 0.38);
     border-radius: 22px;
     padding: 24px 22px;
     max-width: 480px;
     width: 100%;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 28px rgba(192, 57, 43, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     backdrop-filter: blur(10px);
     text-align: left;
   }
@@ -187,18 +304,19 @@
   .panel-header h2 {
     margin: 0 0 4px;
     font-size: 1.55rem;
+    color: #fff6df;
   }
 
   .panel-header p {
     margin: 0;
     font-size: 0.86rem;
-    color: rgba(255, 255, 255, 0.68);
+    color: rgba(255, 240, 215, 0.72);
   }
 
   .section-label {
     font-size: 0.88rem;
     font-weight: 800;
-    color: #f1c40f;
+    color: var(--xmas-gold);
     margin-bottom: 8px;
     display: block;
   }
@@ -214,7 +332,7 @@
   .mode-btn {
     padding: 14px 18px;
     border-radius: 16px;
-    border: 2px solid rgba(255,255,255,0.16);
+    border: 2px solid rgba(255,255,255,0.18);
     color: #fff;
     cursor: pointer;
     text-align: left;
@@ -226,13 +344,13 @@
   }
 
   .mode-btn:hover { opacity: 0.96; transform: translateY(-2px); }
-  .mode-btn.selected { opacity: 1; border-color: #f1c40f; transform: scale(1.015); }
+  .mode-btn.selected { opacity: 1; border-color: var(--xmas-gold); transform: scale(1.015); }
 
-  .mode-btn.classic { background: linear-gradient(135deg, #2980b9, #27ae60); }
+  .mode-btn.classic { background: linear-gradient(135deg, #1f618d, #1e8449); }
   .mode-btn.classic.selected { box-shadow: 0 0 18px rgba(46, 204, 113, 0.45); }
 
-  .mode-btn.plus { background: linear-gradient(135deg, #e74c3c, #ff7f00, #8e44ad); }
-  .mode-btn.plus.selected { box-shadow: 0 0 20px rgba(241, 196, 15, 0.5); }
+  .mode-btn.plus { background: linear-gradient(135deg, #c0392b, #d35400, #8e44ad); }
+  .mode-btn.plus.selected { box-shadow: 0 0 20px rgba(255, 216, 107, 0.5); }
 
   .mode-btn-title {
     font-size: 1.1rem;
@@ -257,7 +375,7 @@
 
   /* 頭像與暱稱設定 */
   .saved-profile-box {
-    background: linear-gradient(135deg, rgba(46, 204, 113, 0.18), rgba(52, 152, 219, 0.18));
+    background: linear-gradient(135deg, rgba(46, 204, 113, 0.2), rgba(192, 57, 43, 0.18));
     border: 1.5px solid #2ecc71;
     border-radius: 16px;
     padding: 12px 14px;
@@ -280,7 +398,7 @@
     height: 44px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.15);
-    border: 2px solid #fff;
+    border: 2px solid var(--xmas-gold);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -314,7 +432,7 @@
   }
 
   .avatar-item.selected {
-    border-color: #f1c40f;
+    border-color: var(--xmas-gold);
     background: rgba(241, 196, 15, 0.25);
     transform: scale(1.08);
     box-shadow: 0 0 12px rgba(241, 196, 15, 0.4);
@@ -324,7 +442,7 @@
     width: 100%;
     padding: 11px 14px;
     border-radius: 12px;
-    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    border: 1.5px solid rgba(255, 216, 107, 0.28);
     background: rgba(0, 0, 0, 0.35);
     color: #fff;
     font-size: 1rem;
@@ -334,7 +452,7 @@
   }
 
   .text-input:focus {
-    border-color: #f1c40f;
+    border-color: var(--xmas-gold);
   }
 
   /* 連線大廳 */
@@ -346,7 +464,7 @@
     flex-wrap: wrap;
     padding-bottom: 14px;
     margin-bottom: 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 216, 107, 0.2);
   }
 
   .conn-status {
@@ -365,7 +483,7 @@
 
   .lobby-box {
     background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 216, 107, 0.16);
     border-radius: 16px;
     padding: 16px;
     display: flex;
@@ -375,7 +493,7 @@
   .lobby-box h3 {
     margin: 0 0 12px;
     font-size: 1.1rem;
-    color: #f1c40f;
+    color: var(--xmas-gold);
   }
 
   .toggle-row {
@@ -420,7 +538,7 @@
     justify-content: space-between;
     gap: 10px;
     background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 216, 107, 0.18);
     border-radius: 12px;
     padding: 10px 12px;
   }
@@ -464,7 +582,7 @@
   /* 等待室 */
   .room-id-box {
     background: rgba(0, 0, 0, 0.4);
-    border: 2px dashed #f1c40f;
+    border: 2px dashed var(--xmas-gold);
     border-radius: 16px;
     padding: 16px;
     margin: 16px 0;
@@ -475,7 +593,7 @@
     font-size: 2.3rem;
     font-weight: 900;
     letter-spacing: 6px;
-    color: #f1c40f;
+    color: var(--xmas-gold);
     margin: 4px 0 10px;
   }
 
@@ -483,7 +601,8 @@
     width: 36px;
     height: 36px;
     border: 4px solid rgba(255, 255, 255, 0.2);
-    border-top-color: #f1c40f;
+    border-top-color: #e74c3c;
+    border-right-color: #f1c40f;
     border-radius: 50%;
     margin: 10px auto 12px;
     animation: spin 0.9s linear infinite;
@@ -508,10 +627,10 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 20px;
-    background: rgba(0, 0, 0, 0.35);
+    padding: 20px 20px 10px;
+    background: linear-gradient(180deg, rgba(110, 22, 22, 0.42), rgba(10, 30, 22, 0.55));
     backdrop-filter: blur(6px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 216, 107, 0.28);
     flex-wrap: wrap;
     gap: 8px;
     z-index: 20;
@@ -527,9 +646,10 @@
     font-size: 1.45rem;
     font-weight: 900;
     letter-spacing: 2px;
-    background: linear-gradient(45deg, #e74c3c, #ff7f00, #f1c40f, #2ecc71, #3498db, #9b59b6);
+    background: linear-gradient(45deg, #ff6b6b, #ffd86b, #ffffff, #2ecc71, #ff6b6b);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
   }
 
   .mode-pill {
@@ -538,12 +658,12 @@
     padding: 3px 10px;
     border-radius: 12px;
     background: rgba(255,255,255,0.14);
-    border: 1px solid rgba(255,255,255,0.25);
+    border: 1px solid rgba(255, 216, 107, 0.35);
   }
 
   .mode-pill.plus-tag {
-    background: linear-gradient(135deg, rgba(231,76,60,0.6), rgba(142,68,173,0.6));
-    border-color: #f1c40f;
+    background: linear-gradient(135deg, rgba(192, 57, 43, 0.75), rgba(30, 132, 73, 0.75));
+    border-color: var(--xmas-gold);
     color: #fff;
   }
 
@@ -560,24 +680,28 @@
     font-weight: bold;
     cursor: pointer;
     font-size: 0.88rem;
-    transition: transform 0.15s, filter 0.15s, opacity 0.15s;
+    transition: transform 0.15s, filter 0.15s, opacity 0.15s, box-shadow 0.15s;
     color: #fff;
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 216, 107, 0.3);
   }
 
-  .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.15); }
+  .btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+    box-shadow: 0 4px 12px rgba(255, 216, 107, 0.2);
+  }
   .btn:active:not(:disabled) { transform: scale(0.96); }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .btn-primary {
-    background: linear-gradient(135deg, #e67e22, #d35400);
-    border: none;
+    background: linear-gradient(135deg, #c0392b, #d35400);
+    border: 1px solid rgba(255, 216, 107, 0.55);
   }
 
   .btn-green {
-    background: linear-gradient(135deg, #2ecc71, #27ae60);
-    border: none;
+    background: linear-gradient(135deg, #27ae60, #1e8449);
+    border: 1px solid rgba(255, 216, 107, 0.45);
   }
 
   /* 遊戲主桌面 (1v1) */
@@ -618,16 +742,16 @@
     gap: 10px;
     padding: 6px 16px;
     border-radius: 30px;
-    background: rgba(0, 0, 0, 0.42);
-    border: 2px solid transparent;
+    background: rgba(8, 22, 16, 0.58);
+    border: 2px solid rgba(255, 255, 255, 0.12);
     font-size: 0.95rem;
     transition: all 0.3s;
   }
 
   .player-badge.active-turn {
-    border-color: #f1c40f;
-    box-shadow: 0 0 15px rgba(241, 196, 15, 0.45);
-    background: rgba(241, 196, 15, 0.16);
+    border-color: var(--xmas-gold);
+    box-shadow: 0 0 18px rgba(255, 216, 107, 0.55), 0 0 28px rgba(192, 57, 43, 0.3);
+    background: linear-gradient(135deg, rgba(192, 57, 43, 0.25), rgba(241, 196, 15, 0.2));
   }
 
   .count-pill {
@@ -675,12 +799,13 @@
   }
 
   .status-banner {
-    background: rgba(0, 0, 0, 0.52);
+    background: linear-gradient(135deg, rgba(14, 38, 28, 0.78), rgba(75, 18, 18, 0.65));
     padding: 8px 20px;
     border-radius: 20px;
     font-size: 0.95rem;
     text-align: center;
-    border: 1px solid rgba(255,255,255,0.12);
+    border: 1px solid rgba(255, 216, 107, 0.35);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
     min-height: 38px;
     display: flex;
     align-items: center;
@@ -706,15 +831,15 @@
 
   .pile-label {
     font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.72);
+    color: rgba(255, 245, 224, 0.8);
   }
 
   .discard-placeholder {
     width: 82px;
     height: 122px;
     border-radius: 12px;
-    border: 2px dashed rgba(255, 255, 255, 0.25);
-    background: rgba(0, 0, 0, 0.18);
+    border: 2px dashed rgba(255, 216, 107, 0.35);
+    background: rgba(0, 0, 0, 0.22);
   }
 
   .color-indicator {
@@ -730,7 +855,7 @@
     height: 34px;
     border-radius: 50%;
     border: 3px solid #fff;
-    box-shadow: 0 0 12px rgba(0,0,0,0.5);
+    box-shadow: 0 0 12px rgba(0,0,0,0.5), 0 0 10px rgba(255, 216, 107, 0.35);
     transition: background-color 0.3s, transform 0.3s;
     position: relative;
   }
@@ -878,7 +1003,7 @@
     height: 122px;
     border-radius: 12px;
     border: 4px solid #fff;
-    background: linear-gradient(135deg, #1c1c1c, #383838);
+    background: linear-gradient(135deg, #1b2f24, #5c1818);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -907,8 +1032,8 @@
   .draw-pile.clickable:hover { transform: translateY(-4px); }
 
   @keyframes pulseGlow {
-    0%, 100% { box-shadow: 0 0 8px rgba(255,255,255,0.4); }
-    50% { box-shadow: 0 0 22px rgba(241, 196, 15, 0.9); }
+    0%, 100% { box-shadow: 0 0 8px rgba(255,255,255,0.45); }
+    50% { box-shadow: 0 0 24px rgba(255, 216, 107, 0.95); }
   }
 
   .player-area {
@@ -927,11 +1052,11 @@
   }
 
   .btn-uno {
-    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    background: linear-gradient(135deg, #c0392b, #e74c3c);
     font-size: 1rem;
     padding: 8px 20px;
-    border: 2px solid #f1c40f;
-    box-shadow: 0 0 12px rgba(231, 76, 60, 0.6);
+    border: 2px solid var(--xmas-gold);
+    box-shadow: 0 0 14px rgba(231, 76, 60, 0.65);
   }
 
   .btn-uno.urgent { animation: unoShake 0.4s infinite; }
@@ -942,7 +1067,7 @@
     75% { transform: scale(1.08) rotate(3deg); }
   }
 
-  .btn-pass { background: linear-gradient(135deg, #7f8c8d, #34495e); }
+  .btn-pass { background: linear-gradient(135deg, #2b4c3e, #192d25); }
 
   .player-hand {
     display: flex;
@@ -956,13 +1081,13 @@
 
   .player-hand .card.playable {
     cursor: pointer;
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 16px rgba(255, 238, 175, 0.68);
   }
 
   .player-hand .card.playable:hover {
     transform: translateY(-14px) scale(1.05);
     z-index: 10;
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 216, 107, 0.45);
   }
 
   .player-hand .card.unplayable {
@@ -984,8 +1109,8 @@
     position: fixed;
     z-index: 960;
     pointer-events: none;
-    background: rgba(20, 27, 34, 0.96);
-    border: 1.5px solid #f1c40f;
+    background: rgba(13, 33, 25, 0.96);
+    border: 1.5px solid var(--xmas-gold);
     border-radius: 12px;
     padding: 9px 14px;
     max-width: 265px;
@@ -997,7 +1122,7 @@
   }
 
   #cardTooltip.show { opacity: 1; transform: translateY(0); }
-  .tooltip-title { font-weight: 900; font-size: 0.92rem; color: #f1c40f; margin-bottom: 3px; }
+  .tooltip-title { font-weight: 900; font-size: 0.92rem; color: var(--xmas-gold); margin-bottom: 3px; }
   .tooltip-desc { font-size: 0.82rem; color: #e2e8f0; line-height: 1.45; }
 
   /* 飛行特效圖層 */
@@ -1038,7 +1163,7 @@
     font-weight: 900;
     letter-spacing: 2px;
     color: #fff;
-    text-shadow: 0 4px 18px rgba(0,0,0,0.85), 0 0 24px rgba(241, 196, 15, 0.8);
+    text-shadow: 0 4px 18px rgba(0,0,0,0.85), 0 0 24px rgba(255, 216, 107, 0.85);
     pointer-events: none;
     z-index: 950;
     white-space: nowrap;
@@ -1056,7 +1181,7 @@
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.75);
+    background: rgba(5, 16, 12, 0.78);
     backdrop-filter: blur(4px);
     display: none;
     align-items: center;
@@ -1069,14 +1194,14 @@
 
   .modal {
     position: relative;
-    background: #1e272e;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: linear-gradient(165deg, #133225, #182320);
+    border: 1.5px solid rgba(255, 216, 107, 0.42);
     border-radius: 18px;
     padding: 24px;
     max-width: 470px;
     width: 100%;
     text-align: center;
-    box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.65), 0 0 25px rgba(192, 57, 43, 0.2);
     animation: popIn 0.25s ease-out;
     max-height: 90vh;
     overflow-y: auto;
@@ -1107,7 +1232,7 @@
   }
 
   .modal-close-x:hover { background: rgba(231, 76, 60, 0.75); transform: scale(1.08); }
-  .modal h2 { margin-top: 0; margin-bottom: 14px; }
+  .modal h2 { margin-top: 0; margin-bottom: 14px; color: #fff6df; }
 
   .color-grid {
     display: grid;
@@ -1151,7 +1276,7 @@
 
   .manual-section {
     background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 216, 107, 0.14);
     border-radius: 12px;
     padding: 11px 14px;
     margin-bottom: 11px;
@@ -1160,7 +1285,7 @@
   .manual-title {
     font-size: 0.92rem;
     font-weight: 900;
-    color: #f1c40f;
+    color: var(--xmas-gold);
     margin: 0 0 6px 0;
   }
 
@@ -1197,6 +1322,11 @@
 </head>
 <body>
 
+<!-- ==================== 聖誕節氛圍裝飾與雪花特效 ==================== -->
+<div class="xmas-garland-glow"></div>
+<div id="xmasLights" class="xmas-lights" aria-hidden="true"></div>
+<canvas id="snowCanvas" aria-hidden="true"></canvas>
+
 <!-- ==================== 1. 主要畫面 ==================== -->
 <section id="mainMenu" class="full-screen-menu">
   <div class="menu-cards-showcase">
@@ -1211,7 +1341,7 @@
     <div class="menu-mini-card c6">↑4</div>
   </div>
   <h1 class="menu-title">UNO PLUS</h1>
-  <p class="menu-subtitle">經典與進階交鋒的卡牌對決</p>
+  <p class="menu-subtitle">🎄 經典與進階交鋒的聖誕卡牌對決 ❄️</p>
   <div class="menu-actions">
     <button class="btn-hero single" onclick="openSingleSetup()">🤖 單人對決</button>
     <button class="btn-hero online" onclick="openMultiplayerEntry()">🌐 多人連線</button>
@@ -1366,7 +1496,7 @@
 <div id="gameContainer" class="hidden">
   <header>
     <div class="logo-wrap">
-      <div class="logo">UNO PLUS</div>
+      <div class="logo">🎄 UNO PLUS</div>
       <span id="modeBadge" class="mode-pill">經典模式</span>
     </div>
     <div class="header-btns">
@@ -1495,6 +1625,145 @@
 </div>
 
 <script>
+  // ==================== 聖誕燈串、雪花飄落與節慶閃耀特效 ====================
+  function initChristmasLights() {
+    const container = document.getElementById('xmasLights');
+    if (!container) return;
+    const colors = ['#ff4d4d', '#ffd86b', '#2ecc71', '#60c5ff'];
+    const bulbCount = Math.max(14, Math.min(36, Math.floor(window.innerWidth / 44)));
+    container.innerHTML = '';
+    for (let i = 0; i < bulbCount; i++) {
+      const bulb = document.createElement('span');
+      bulb.className = 'xmas-bulb';
+      bulb.style.setProperty('--bulb-color', colors[i % colors.length]);
+      bulb.style.animationDelay = `${(i % 4) * 0.45}s`;
+      container.appendChild(bulb);
+    }
+  }
+
+  function initSnowfall() {
+    const canvas = document.getElementById('snowCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    let flakes = [];
+
+    function createFlake(startTop = false) {
+      const radius = Math.random() * 3.1 + 1.1;
+      return {
+        x: Math.random() * width,
+        y: startTop ? -10 - Math.random() * 40 : Math.random() * height,
+        r: radius,
+        speedY: radius * 0.48 + Math.random() * 0.65 + 0.35,
+        drift: (Math.random() - 0.5) * 0.45,
+        swayPhase: Math.random() * Math.PI * 2,
+        swaySpeed: 0.008 + Math.random() * 0.015,
+        alpha: 0.38 + Math.random() * 0.52,
+        isCrystal: radius > 3.3 && Math.random() < 0.35
+      };
+    }
+
+    function populateFlakes() {
+      const count = Math.min(130, Math.max(48, Math.floor((width * height) / 14500)));
+      flakes = Array.from({ length: count }, () => createFlake(false));
+    }
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      populateFlakes();
+      initChristmasLights();
+    });
+
+    populateFlakes();
+
+    function drawSnowflake(f) {
+      ctx.save();
+      ctx.globalAlpha = f.alpha;
+      ctx.fillStyle = '#ffffff';
+      if (f.isCrystal) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 1;
+        ctx.translate(f.x, f.y);
+        for (let i = 0; i < 3; i++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(-f.r * 1.45, 0);
+          ctx.lineTo(f.r * 1.45, 0);
+          ctx.stroke();
+        }
+      } else {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function step() {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.swayPhase += f.swaySpeed;
+        f.y += f.speedY;
+        f.x += f.drift + Math.sin(f.swayPhase) * 0.45;
+
+        if (f.y > height + 12) {
+          flakes[i] = createFlake(true);
+        } else if (f.x > width + 12) {
+          f.x = -10;
+        } else if (f.x < -12) {
+          f.x = width + 10;
+        }
+
+        drawSnowflake(f);
+      }
+      requestAnimationFrame(step);
+    }
+
+    requestAnimationFrame(step);
+  }
+
+  function spawnChristmasBurst(x, y, count = 12) {
+    const fxLayer = document.getElementById('fxLayer');
+    if (!fxLayer) return;
+    const symbols = ['❄️', '✨', '⭐', '🎄', '✦'];
+    const colors = ['#ffd86b', '#ffffff', '#ff6b6b', '#2ecc71'];
+
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('span');
+      p.className = 'xmas-sparkle';
+      p.textContent = symbols[i % symbols.length];
+      p.style.left = `${x}px`;
+      p.style.top = `${y}px`;
+      p.style.color = colors[i % colors.length];
+      fxLayer.appendChild(p);
+
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = 45 + Math.random() * 95;
+      const tx = Math.cos(angle) * dist;
+      const ty = Math.sin(angle) * dist - 15;
+      const rot = (Math.random() - 0.5) * 260;
+
+      const anim = p.animate([
+        { transform: 'translate(-50%, -50%) scale(0.4) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(1.15) rotate(${rot}deg)`, opacity: 0 }
+      ], {
+        duration: 720 + Math.random() * 260,
+        easing: 'cubic-bezier(0.22, 0.85, 0.36, 1)',
+        fill: 'forwards'
+      });
+      anim.onfinish = () => p.remove();
+      anim.oncancel = () => p.remove();
+    }
+  }
+
+  initChristmasLights();
+  initSnowfall();
+
   // ==================== 伺服器設定 ====================
   const SERVER_URL = 'https://unoplus-backed.onrender.com';
   const PROFILE_STORAGE_KEY = 'uno_plus_player_profile_v1';
@@ -1830,6 +2099,7 @@
     el.textContent = text;
     el.style.color = color;
     document.body.appendChild(el);
+    spawnChristmasBurst(window.innerWidth / 2, window.innerHeight * 0.46, 10);
     setTimeout(() => el.remove(), 1020);
   }
 
@@ -1846,6 +2116,10 @@
     dot.classList.remove('ripple');
     void dot.offsetWidth;
     dot.classList.add('ripple');
+    const rect = dot.getBoundingClientRect();
+    if (rect.width > 0) {
+      spawnChristmasBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 7);
+    }
   }
 
   // ==================== 畫面導覽 & 顏色設定 ====================
@@ -2526,6 +2800,8 @@
 
         if (evt.winner === 'me') {
           playSound('win');
+          spawnChristmasBurst(window.innerWidth * 0.35, window.innerHeight * 0.38, 14);
+          spawnChristmasBurst(window.innerWidth * 0.65, window.innerHeight * 0.38, 14);
           titleEl.textContent = '🎉 恭喜你贏了！';
           descEl.textContent = evt.reason === 'disconnect'
             ? '對手已離開房間或斷線，系統判定你獲勝！'
@@ -3592,6 +3868,8 @@
 
     if (winner === 'player') {
       playSound('win');
+      spawnChristmasBurst(window.innerWidth * 0.35, window.innerHeight * 0.38, 14);
+      spawnChristmasBurst(window.innerWidth * 0.65, window.innerHeight * 0.38, 14);
       titleEl.textContent = '🎉 恭喜你贏了！';
       descEl.textContent = `你成功出完所有手牌！機器人手上還剩 ${botHand.length} 張牌。`;
     } else {
